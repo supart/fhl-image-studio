@@ -1,64 +1,42 @@
-﻿# Codex Workspace Rules
+# Windows 桌面版 V2.0.5 开发规则
 
-## Development Track
+## 开发基线
 
-- This is the Windows desktop `V2.0.4` development workspace based on tag `windows-v2.0.3-release` at commit `814da3e64566cc2e7838378639a3c5e7b6e8b948`.
-- Make all new Windows desktop changes inside this workspace. Do not modify, clean, rebuild, or copy runtime data from sibling historical or release directories.
-- The active UI, desktop package metadata, CLI, EXE, and release tooling use `V2.0.4`; this branch is still local development and must not be published without a separate release decision.
-- Keep release storage on the stable `fhl-image-studio-desktop` namespace and Vite development on `fhl-image-studio-desktop-dev`.
-- Keep the existing `migration.desktop-v2.0.3` marker unless a new data migration is intentionally designed and tested.
-- Preserve the Wails stability contract: imported external images must be materialized into managed package paths, and packaged E2E verification must cover reference previews, batch images, and result previews.
-- Record each meaningful batch in `docs/changes`, update `CHANGELOG.md` for user-visible changes, and keep `PROJECT_CONTEXT.md` as the concise current handoff.
-- Do not run real or paid image-generation requests unless the user explicitly authorizes that separate verification.
-- This V2.0.4 repository uses a local-first Git workflow. Keep `origin` as read-only reference, do not configure a branch upstream, and do not push without explicit authorization.
-- Run `scripts\dev-setup.ps1` once after checkout or environment changes. Use `scripts\dev-check.ps1 -Level Fast|Batch|Milestone` for the layered gates.
-- Use `codex/windows-v2.0.4-development` for ordinary work and `codex/windows-v2.0.4-feature/<short-topic>` for high-risk cross-module work. Do not rewrite history; use `git revert` for rollback.
-- Milestone archives belong outside the repository in the sibling `V2.0.4-开发版\开发归档` directory and must be produced by `scripts\archive-v2.0.4.ps1` from a clean, verified tag.
+- 本目录是 Windows 桌面版 V2.0.5 的唯一当前开发入口。
+- 分支：`codex/windows-v2.0.5-development`。
+- 起始提交：`f429b31a7360cd1561a1a3efc40c24a388053c06`，它来自正式分支 `release/windows-v2.0.4` 的发布结果记录。
+- 正式标签 `windows-v2.0.4-release`、V2.0.4 Release 和远程 `main` 均为只读基线。
+- `product-version.json` 是唯一版本来源；运行元数据使用 `node scripts/sync-version-metadata.mjs --write|--check` 同步或校验。
 
-You are working in the source root for the Windows V2.0.4 development track.
+## 边界与安全
 
-## Preferred local tool
+- 只修改本目录中的 Windows 桌面源码和开发文档，不修改 V2.0.4 正式目录、V2.0.3、macOS、Android、Photoshop 插件或 `FHL-PS-Bridge-Contract`。
+- `origin` 只作只读参考；不得配置 upstream、推送、打标签或创建 GitHub Release，除非用户另行明确授权。
+- 不读取、迁移或打包本机 API Key、Token、Credential Manager 数据、`config/cli.env.local`、WebView、用户图片、PSD、历史、任务或日志。
+- 不运行真实或付费文本、反推或生图 API；自动验证必须使用离线 Mock。
+- 桌面仍支持 FHL Images、APIMart 和 RunningHub profile；配置只通过 UI/本机安全存储流转，不把 Key 写入源码或交接记录。
+- 保留稳定存储 namespace `fhl-image-studio-desktop`、开发 namespace `fhl-image-studio-desktop-dev` 和 `migration.desktop-v2.0.3` 标记。
 
-- Prefer the local `image-cli.cmd` in this package root for image generation work.
-- Do not prefer built-in image generation when this local CLI workflow applies.
-- The active upstream is controlled by `config\cli.env.local` when present.
-- `config\cli.env.example` is only the fallback example; do not treat it as the current user choice if `cli.env.local` exists.
+## V2.0.4 兼容契约
 
-## Upstream and profile behavior
+V2.0.5 初始行为必须与 V2.0.4 正式版一致：
 
-- This package can target `FHL Images API`, `APIMart`, and `RunningHub` bridge profiles.
-- The desktop UI is the source of truth for the active profile.
-- The UI syncs `baseURL`, `apiMode`, `requestPolicy`, `imagesNewAPICompat`, model IDs, size, quality, and output format into `config\cli.env.local`.
-- RunningHub CLI profiles use the local bridge URL and do not require a local API key; the key stays in the bridge module.
-- Shared concurrency is a UI/profile concept. The CLI should be used sequentially by default.
-- For image-to-image or character-consistency sets, generate the first reference/anchor image first. After that, ask the user whether the remaining images should continue sequentially or run in parallel up to the current profile concurrency limit.
+- API Key 和 Credential Manager 存储语义不变；默认无 API、无活动 Profile。
+- 默认文本模型为 `gpt-5.6-sol`。
+- Photoshop Bridge v1、`/health`、`/session`、`/profile` 和 capabilities 协商不变。
+- Portable 对接文件名称和六字段格式不变。
+- 多图参考继续使用重复的 multipart `image` 字段。
+- 局部重绘的裁切、镜头、贴回关系不变。
+- Windows Portable 数据目录结构不变。
 
-## Run flow
+## 工作方式
 
-- Run commands through Windows `cmd /c`.
-- Prefer the outer development launcher for Wails development:
-  - `cmd /c "..\..\一键启动V2.0.4开发版.cmd"`
-- The package-root `一键启动FHL Studio.cmd` is the version-independent packaged launcher template and is not the development entry.
-- Use the local CLI from the package root:
-  - `cmd /c "image-cli.cmd" --prompt "test prompt"`
+- 记录每个有意义批次到 `docs/changes/`；用户可见变化写入 `CHANGELOG.md`；当前接手状态写入 `PROJECT_CONTEXT.md`。
+- 日常检查：
+  - `powershell -ExecutionPolicy Bypass -File .\scripts\dev-check.ps1 -Level Fast`
+  - `powershell -ExecutionPolicy Bypass -File .\scripts\dev-check.ps1 -Level Batch`
+- 需要版本同步时先改 `product-version.json`，再运行同步脚本和版本检查。
+- 运行命令优先通过 Windows `cmd /c`；不要启动 `wails dev`、真实上游探测或生成请求完成基线验证。
+- 不使用 `reset --hard`、`clean`、squash 或历史改写；撤销使用 `git revert`。
 
-## UI-first configuration
-
-- Do not ask the user to paste API keys into chat.
-- If the user already says the desktop UI connection test succeeded, use the local CLI directly from `config\cli.env.local`.
-- If the CLI reports a missing key or wrong upstream, send the user to the desktop UI first.
-- The correct fix is usually: open the UI, switch to the intended profile, paste the user's own API key there, and run a connection test or one generation so `cli.env.local` is refreshed.
-
-## Paths and outputs
-
-- Input images live under `input\` by default.
-- Final generated images are written under `output\`.
-- Raw upstream logs are written under `output\log\`.
-- Intermediate preview images may appear under `intermediate\`.
-
-## Result handling
-
-- Read the final JSON result from CLI stdout.
-- Important fields include `ok`, `imagePath`, `rawPath`, `sourceEvent`, and `elapsedSec`.
-- Every time a Codex CLI image command succeeds, return the generated image in the Codex conversation using a Markdown image tag with an absolute local path.
-- For multiple images, post each completed image back to the conversation; do not only list file paths at the end.
+这是 V2.0.5 的开发基线，不是可发布的 Portable、源码 ZIP、标签或 Release。

@@ -1,6 +1,6 @@
 # FHL Image Studio 文档中心
 
-本目录是 FHL Image Studio 方汤圆修改版的统一文档入口。当前索引对应桌面版 `V2.0.4` 开发源码树；代码、发布产物和本机运行数据之间的边界以本文档及[项目结构](./project-structure.md)为准。
+本目录是 FHL Image Studio 方汤圆修改版的统一文档入口。当前索引对应桌面版 `V2.0.5` 开发源码树；代码、发布产物和本机运行数据之间的边界以本文档及[项目结构](./project-structure.md)为准。
 
 ## 快速入口
 
@@ -11,7 +11,7 @@
 | [功能说明](./features.md) | 桌面工作台、画布、历史、工作区和平台能力 |
 | [数据位置与故障排除](./troubleshooting.md) | 数据目录、常见上游错误、恢复和诊断 |
 | [构建与发布](./build.md) | 开发环境、Portable 构建、验证入口和 CI |
-| [V2.0.4 开发工作流](./development-workflow.md) | 本地 Git、分层检查、批次提交和里程碑归档 |
+| [V2.0.5 开发基线](../RELEASE_NOTES_DESKTOP_V2.0.5.md) | 当前版本身份、开发边界和基线验证 |
 | [项目结构](./project-structure.md) | 当前源码目录、模块职责和维护边界 |
 | [现阶段项目整理](./current-stage-2026-07-28.md) | 桌面端、Portable、Photoshop 插件、Codex 开发入口和最终收尾断点 |
 | [Photoshop 插件兼容说明](./photoshop-plugin-compatibility.md) | 独立销售项目边界、桌面 Bridge 支持范围和兼容版本 |
@@ -29,13 +29,14 @@
 | [内容审核风险改写规则](./content-audit-risk-rules.md) | 上游内容安全错误的分析与提示词处理原则 |
 | [反馈渠道](./feedback.md) | Issue 与用户反馈入口 |
 
-`android-v2.0.2.1-handoff.md`、`mumu-android-debug.md`、`cross-platform-kernel-plan.md` 等文件保留为历史或跨项目协作资料。当前桌面 V2.0.4 源码树不包含 `android-shell/`，因此这些文件不能替代当前桌面构建说明。
+`android-v2.0.2.1-handoff.md`、`mumu-android-debug.md`、`cross-platform-kernel-plan.md` 等文件保留为历史或跨项目协作资料。当前桌面 V2.0.5 源码树不包含 `android-shell/`，因此这些文件不能替代当前桌面构建说明。
 
 ## 版本与验收
 
 | 文档 | 记录内容 |
 | --- | --- |
 | [CHANGELOG](../CHANGELOG.md) | 跨版本、面向发布的功能与修复摘要 |
+| [V2.0.5 发布说明草案](../RELEASE_NOTES_DESKTOP_V2.0.5.md) | 当前开发基线、兼容承诺和发布边界 |
 | [V2.0.4 发布说明](../RELEASE_NOTES_DESKTOP_V2.0.4.md) | Windows V2.0.4 正式交付内容、安装和安全边界 |
 | [V2.0.4 验收报告](../V2.0.4_ACCEPTANCE_REPORT.md) | 测试基线、默认状态和发布边界 |
 | [V2.0.3 发布说明](../RELEASE_NOTES_DESKTOP_V2.0.3.md) | 单一版本的交付内容、产物和已知边界 |

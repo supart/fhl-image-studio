@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 桌面版 V2.0.5 开发基线 - 2026-11-06
+
+- 从 V2.0.4 正式发布分支的发布结果提交 `f429b31a` 建立独立开发 worktree 和 `codex/windows-v2.0.5-development` 分支；本批不修改正式 Release、远程 `main` 或其他平台项目。
+- `product-version.json` 升级为 `2.0.5 / V2.0.5 / windows-v2.0.5-release`，并使用现有版本同步脚本更新运行元数据、CLI 版本和 E2E 可执行文件入口。
+- V2.0.5 初始行为继续遵守 V2.0.4 正式版的凭据、默认值、Bridge v1、Portable、multipart 多图参考和局部重绘契约；本批不引入业务功能。
+- 新增 V2.0.5 开发规则、交接上下文、发布说明草案和基线变更记录；V2.0.4 发布说明、验收报告和发布记录保留为历史证据。
+
 ## 桌面版 V2.0.4 - 2026-10-21
 
 - Windows V2.0.4 已完成功能收口与人工验收，正式交付使用独立 `release/windows-v2.0.4` 分支和 `windows-v2.0.4-release` 标签；仅发布脱敏源码、Windows Portable 和 SHA-256 清单，不修改 macOS `main`、Android、V2.0.3 或 Photoshop 插件项目。详见 `docs/changes/2026-10-21-windows-v2.0.4-github-release.md`。

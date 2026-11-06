@@ -42,7 +42,7 @@ const (
 	defaultOutputFormat  = "png"
 )
 
-var packageVersion = "V2.0.4"
+var packageVersion = "V2.0.5"
 
 type multiFlag []string
 

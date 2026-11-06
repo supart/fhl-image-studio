@@ -1,13 +1,13 @@
 # 桌面 E2E 测试模式
 
-桌面版 `V2.0.4` 提供只用于本机打包回归的浏览器镜像。`9230` 不是产品 API，也不能用于真实生图或上游连接测试。
+桌面版 `V2.0.5` 提供只用于本机打包回归的浏览器镜像。`9230` 不是产品 API，也不能用于真实生图或上游连接测试。
 
 ## 启动
 
 推荐只启动隔离镜像，不打开桌面窗口：
 
 ```cmd
-"image-studio\build\bin\FHL Studio 方汤圆版 V2.0.4.exe" --e2e-only --e2e-port 9230
+"image-studio\build\bin\FHL Studio 方汤圆版 V2.0.5.exe" --e2e-only --e2e-port 9230
 ```
 
 然后打开：
@@ -63,4 +63,4 @@ window.__imageStudioE2E.runImagesPoolSlotSimulation()
 
 参考图、批量导入、悬浮参考图、结果大图和失效媒体回退仍需在重新打包后的 EXE 中验证，但测试素材必须先进入本进程临时沙箱。页面内对 `/__image-studio-files/*` 的写入由启动脚本自动附加会话令牌；外部路径不会被导入或读取。
 
-测试结束后只停止本次 V2.0.2.2 开发 EXE。不要清理旧版本目录、用户 `input/output/intermediate`、WebView 数据或原始测试文件。
+测试结束后只停止本次 V2.0.5 开发 EXE。不要清理旧版本目录、用户 `input/output/intermediate`、WebView 数据或原始测试文件。

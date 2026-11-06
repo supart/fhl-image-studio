@@ -17,7 +17,7 @@ const integrationHelper = await readFile(new URL("scripts/portable-photoshop-int
 const portableLauncherBytes = await readFile(new URL("scripts/portable-windows-launcher.ps1", sourceRoot));
 const sourceRootPath = fileURLToPath(sourceRoot);
 const packageScriptPath = join(sourceRootPath, "scripts", "package-windows-portable.ps1");
-const builtExePath = join(sourceRootPath, "image-studio", "build", "bin", "FHL Studio 方汤圆版 V2.0.4.exe");
+const builtExePath = join(sourceRootPath, "image-studio", "build", "bin", "FHL Studio 方汤圆版 V2.0.5.exe");
 
 function psQuote(value) {
   return `'${String(value).replaceAll("'", "''")}'`;
@@ -52,7 +52,7 @@ test("Portable packaging writes the integration file beside the marker in an iso
   try {
     await access(builtExePath);
   } catch {
-    t.skip("requires the existing V2.0.4 development Wails EXE fixture");
+    t.skip("requires the existing V2.0.5 development Wails EXE fixture");
     return;
   }
 
@@ -82,9 +82,9 @@ test("Portable packaging writes the integration file beside the marker in an iso
       productId: "fhl-image-studio-desktop",
       integrationFileFormatMajor: 1,
       psBridgeProtocolMajor: 1,
-      launchPath: "FHL Studio 方汤圆版 V2.0.4.exe",
+      launchPath: "FHL Studio 方汤圆版 V2.0.5.exe",
       displayName: "FHL Studio 方汤圆版",
-      desktopVersion: "V2.0.4",
+      desktopVersion: "V2.0.5",
     });
     assert.ok(entries.some((entry) => entry.isFile() && entry.name.endsWith(".zip")), "Portable ZIP is missing");
   } finally {

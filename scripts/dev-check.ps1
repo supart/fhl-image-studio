@@ -118,8 +118,8 @@ if ($Level -eq "Milestone") {
     }
   }
 
-  $complianceRoot = Join-Path $root ".tmp\v2.0.4-compliance-source"
-  $complianceZip = Join-Path $root ".tmp\v2.0.4-compliance-source.zip"
+  $complianceRoot = Join-Path $root ".tmp\v2.0.5-compliance-source"
+  $complianceZip = Join-Path $root ".tmp\v2.0.5-compliance-source.zip"
   Remove-Item -LiteralPath $complianceRoot -Recurse -Force -ErrorAction SilentlyContinue
   Remove-Item -LiteralPath $complianceZip -Force -ErrorAction SilentlyContinue
   New-Item -ItemType Directory -Path $complianceRoot -Force | Out-Null

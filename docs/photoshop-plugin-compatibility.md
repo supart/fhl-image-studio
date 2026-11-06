@@ -32,25 +32,25 @@ FHL-Image-Studio Photoshop 插件是独立销售、独立维护和独立交付�
 | --- | --- |
 | Windows | Windows 10 / Windows 11 x64 |
 | Photoshop | Photoshop 2023（24.0.0）及更高版本 |
-| 桌面端 | FHL Studio 方汤圆版 V2.0.4 |
+| 桌面端 | FHL Studio 方汤圆版 V2.0.5 开发基线 |
 | Photoshop 插件 | FHL-Image-Studio-Plugins V0.1.0 |
 | Bridge | `/fhl-ps/v1`，本机 `127.0.0.1:47631-47640` |
 
-V2.0.4 开发版的协议主版本为 `1`，契约修订为 `2026-08-24`。Health 和 Session
+V2.0.5 开发版沿用 V2.0.4 的协议主版本 `1` 和契约修订 `2026-08-24`。Health 和 Session
 会返回 `protocolMajor`、`minClientMajor`、`maxClientMajor`、`contractRevision`、
 `instanceId` 和 `capabilities`。独立契约源位于工作区的
 `FHL-PS-Bridge-Contract\v1`，不复制到桌面业务代码中。
 
-V2.0.4 开发版与后续 V2.0.4 Portable 使用相同 Bridge v1 协议，插件都可以连接。
+V2.0.5 开发版与 V2.0.4 Portable 使用相同 Bridge v1 协议；本目录只声明协议兼容，不代表新的正式 Portable 已发布。
 开发版需要手动启动；插件的目录授权和自动启动只接受带
-`.fhl-studio-portable` 标记及正式 V2.0.4 EXE 的 Portable 根目录。
+`.fhl-studio-portable` 标记及对应版本 EXE 的 Portable 根目录。
 
 不要同时运行开发版和 Portable。Photoshop 只会连接当前扫描到的一个 Bridge，
 同时运行可能造成端口和当前 API Profile 来源混淆。
 
 ## 兼容承诺
 
-- 桌面 V2.0.4 维护 Bridge v1 的现有请求路径和会话模型。
+- 桌面 V2.0.5 维护 Bridge v1 的现有请求路径和会话模型。
 - 软件版本号与 Bridge 协议版本号分离；同一协议主版本允许小版本差异，破坏性
   接口变化必须升级协议主版本。
 - 插件连接先校验服务名、协议主版本和客户端范围，再建立 Session；不兼容时

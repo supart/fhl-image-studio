@@ -13,9 +13,9 @@ async function createSourceFixture() {
     writeFile(
       join(sourceRoot, "product-version.json"),
       JSON.stringify({
-        version: "2.0.4",
-        displayVersion: "V2.0.4",
-        windowsTag: "windows-v2.0.4-release",
+        version: "2.0.5",
+        displayVersion: "V2.0.5",
+        windowsTag: "windows-v2.0.5-release",
       }),
     ),
     writeFile(join(sourceRoot, "go-cli", "go.mod"), "module example.test/fhl\n"),
@@ -41,7 +41,7 @@ test("development CLI builds when missing, skips when current, and rebuilds afte
       "build",
       "-trimpath",
       "-ldflags",
-      "-s -w -X github.com/yuanhua/image-gptcodex/cmd/gptcodex-image.packageVersion=V2.0.4 -X github.com/yuanhua/image-gptcodex/pkg/client.Version=2.0.4",
+      "-s -w -X github.com/yuanhua/image-gptcodex/cmd/gptcodex-image.packageVersion=V2.0.5 -X github.com/yuanhua/image-gptcodex/pkg/client.Version=2.0.5",
       "-o",
       join(sourceRoot, "runtime", "cli", "gptcodex-image.exe"),
       "./cmd/gptcodex-image",
