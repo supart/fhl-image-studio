@@ -6,6 +6,7 @@
 - 发布附件恢复无 API、无活动 Profile 的默认状态；公开 CLI 示例 Key 为空，文本模型为 `gpt-5.6-sol`，普通背景、PNG、2K、标准质量，生图模型验证时间和目录 Base URL 保持空值。
 - 修复正式 Wails 重新生成 Go 绑定后 `imageBackgroundMode` 从前端联合类型还原为 `string` 导致生产构建失败的问题；提交任务前统一规范化为 `standard | transparent`，请求语义不变。
 - 修复 `prepare-release-source.ps1` 的 Windows PowerShell 5.1 编码兼容：脚本改为带 BOM 的 UTF-8，避免中文字符串被误解码后在源码包暂存阶段解析失败。
+- 收紧发布 ZIP 中私有会话文件的扫描规则，只拦截文件名以 `session-` 开头的 JSONL/Markdown，避免把包含 `workspace-session-*` 的正式变更记录误报为私有记录。
 - 本地发布候选不会读取、删除或打包当前 Windows 账户的 Credential Manager 数据；`config/cli.env.local`、WebView、模型目录缓存、用户图片、PSD、历史、任务、日志和输出均不得进入附件。
 - 本批不推送、不打标签、不创建 GitHub Release；正式附件只接受包含发布说明和验收报告的干净发布分支提交。
 

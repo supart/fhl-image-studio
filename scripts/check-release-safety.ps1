@@ -117,7 +117,7 @@ function Test-ZipSafety {
   try {
     $errors = New-Object System.Collections.Generic.List[string]
     $badEntries = $zip.Entries | Where-Object {
-      $_.FullName -match "(^|/)(cli\.env\.local|fhl-api\.local\.json|browser-jobs\.v1\.json)$|\.local/|config/webview/|frontend/test-results/|ui-audit/|session-.*\.(jsonl|md)$"
+      $_.FullName -match "(^|/)(cli\.env\.local|fhl-api\.local\.json|browser-jobs\.v1\.json)$|\.local/|config/webview/|frontend/test-results/|ui-audit/|(^|/)session-[^/]*\.(jsonl|md)$"
     }
     foreach ($entry in $badEntries) {
       [void]$errors.Add("ZIP_FORBIDDEN_ENTRY: $($entry.FullName)")
