@@ -95,3 +95,4 @@
 - 公开 CLI 示例恢复无 Key 默认值：文本模型 `gpt-5.6-sol`、普通背景、PNG、2K、标准质量；生图模型验证时间与目录 Base URL 为空。
 - 长构建恢复点为包含 `docs/changes/2026-11-09-windows-v2.0.5-local-release-candidate.md` 的发布分支干净提交；候选输出根为 `V2.0.5-开发版\发布候选输出\20261109-windows-v2.0.5-local-candidate`。
 - 自动验证和封包只使用离线 Mock 与本地 fixture，不发起模型拉取、文本、反推或生图请求。
+- 首次完整 Wails 构建在重新生成 Go 绑定后暴露类型边界：Go `GenerateOptions.imageBackgroundMode` 生成成 `string`，此前手工窄化的绑定被覆盖。修复在 Wails 提交前将值规范化为 `standard | transparent`，并保留生成器真实绑定；typecheck、Node `770/0/1` 和 UI `138/138` 已复验通过，候选附件必须从包含该修复的新提交重新构建。

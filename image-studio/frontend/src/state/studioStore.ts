@@ -8564,9 +8564,14 @@ async function launchOneJob(
       notifySettled("cancelled");
       return false;
     }
+    const request = {
+      ...payload,
+      requestedJobId: jobId,
+      imageBackgroundMode: payload.imageBackgroundMode === "transparent" ? "transparent" as const : "standard" as const,
+    };
     const started = mode === "edit"
-      ? await wailsEdit({ ...payload, requestedJobId: jobId } as backend.GenerateOptions)
-      : await wailsGenerate({ ...payload, requestedJobId: jobId } as backend.GenerateOptions);
+      ? await wailsEdit(request)
+      : await wailsGenerate(request);
     if (started.jobId && started.jobId !== jobId) {
       desktopJobLifecycleRegistry.detach(jobId);
       throw new Error(`job id 不一致: expected ${jobId}, got ${started.jobId}`);
