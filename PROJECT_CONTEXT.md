@@ -8,7 +8,7 @@
 - 功能实施前 HEAD：`8aed2fa5a827bd940a9ceaac21e1c7a501659e20`。
 - 上游正式基线：`release/windows-v2.0.4`；正式标签 `windows-v2.0.4-release` 指向 `66b96dbc5f4ec9d395072c381404444016943dfe`。
 - `product-version.json`：`2.0.5 / V2.0.5 / windows-v2.0.5-release`。
-- 当前状态：GPT Image 2.5 与透明 PNG 功能已实现，工作树尚未提交、推送、打标签或生成正式 Portable。
+- 当前状态：GPT Image 2.5 与透明 PNG 功能已实现并建立本地功能检查点 `d089389`；尚未推送、打标签或生成正式 Portable。
 - 阶段整理文档：`docs/changes/2026-11-07-v2.0.4-to-v2.0.5-upgrade-record.md`；GitHub 项目介绍草稿：`docs/V2.0.5_PROJECT_INTRO_DRAFT.md`。
 
 ## 2026-11-07 真实 provider 验收断点
@@ -83,4 +83,5 @@
 - 重新验证：版本同步、`git diff --check`、Desktop/CLI Go test 与 vet、TypeScript、Node `770 passed / 0 failed / 1 skipped`、UI `138 passed`、lint `0 errors / 55 existing warnings`、Worker `5/5`、Windows build、Fast 与 Batch 检查均通过。
 - 安全复核：扫描 106 个变更/新增文件，随机长密钥模式 0 命中；未读取本机凭据文件。本批未发起真实或付费 API 调用。
 - 浏览器只读复核：左侧“模式”卡片中的“普通图像 / 透明 PNG”按钮完整可见；未点击生成、模型拉取或凭据控件。
+- 本地功能检查点：`d089389`（`feat(windows): add GPT Image 2.5 transparent output`）；提交钩子通过差异格式、版本元数据、工作区与暂存文件安全检查。
 - 详细记录：`docs/changes/2026-11-09-windows-v2.0.5-stabilization-checkpoint.md`。
