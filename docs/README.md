@@ -1,6 +1,6 @@
 # FHL Image Studio 文档中心
 
-本目录是 FHL Image Studio 方汤圆修改版的统一文档入口。当前索引对应桌面版 `V2.0.5` 开发源码树；代码、发布产物和本机运行数据之间的边界以本文档及[项目结构](./project-structure.md)为准。
+本目录是 FHL Image Studio 方汤圆修改版的统一文档入口。当前索引对应 Windows 桌面版 `V2.0.5` 本地发布候选；代码、发布产物和本机运行数据之间的边界以本文档及[项目结构](./project-structure.md)为准。
 
 ## 快速入口
 
@@ -11,7 +11,8 @@
 | [功能说明](./features.md) | 桌面工作台、画布、历史、工作区和平台能力 |
 | [数据位置与故障排除](./troubleshooting.md) | 数据目录、常见上游错误、恢复和诊断 |
 | [构建与发布](./build.md) | 开发环境、Portable 构建、验证入口和 CI |
-| [V2.0.5 开发基线](../RELEASE_NOTES_DESKTOP_V2.0.5.md) | 当前版本身份、开发边界和基线验证 |
+| [V2.0.5 发布说明](../RELEASE_NOTES_DESKTOP_V2.0.5.md) | 本次升级、安装方法、默认状态和已知边界 |
+| [V2.0.5 验收报告](../V2.0.5_ACCEPTANCE_REPORT.md) | 人工确认、自动门禁和发布安全基线 |
 | [项目结构](./project-structure.md) | 当前源码目录、模块职责和维护边界 |
 | [现阶段项目整理](./current-stage-2026-07-28.md) | 桌面端、Portable、Photoshop 插件、Codex 开发入口和最终收尾断点 |
 | [Photoshop 插件兼容说明](./photoshop-plugin-compatibility.md) | 独立销售项目边界、桌面 Bridge 支持范围和兼容版本 |
@@ -36,7 +37,7 @@
 | 文档 | 记录内容 |
 | --- | --- |
 | [CHANGELOG](../CHANGELOG.md) | 跨版本、面向发布的功能与修复摘要 |
-| [V2.0.5 发布说明草案](../RELEASE_NOTES_DESKTOP_V2.0.5.md) | 当前开发基线、兼容承诺和发布边界 |
+| [V2.0.5 GitHub 更新材料](./V2.0.5_GITHUB_UPDATE_MATERIALS.md) | 可用于项目介绍和 GitHub Release 的文案与附件说明 |
 | [V2.0.4 发布说明](../RELEASE_NOTES_DESKTOP_V2.0.4.md) | Windows V2.0.4 正式交付内容、安装和安全边界 |
 | [V2.0.4 验收报告](../V2.0.4_ACCEPTANCE_REPORT.md) | 测试基线、默认状态和发布边界 |
 | [V2.0.3 发布说明](../RELEASE_NOTES_DESKTOP_V2.0.3.md) | 单一版本的交付内容、产物和已知边界 |

@@ -1,14 +1,15 @@
 # 构建与发布
 
-本文档以当前桌面版 `V2.0.5` 开发源码树为准。正式交付目标是 Windows 10/11 x64；仓库仍保留 macOS、Linux 和 Android 前端目标，但本源码树不包含 `android-shell/`，不能直接构建 APK。
+本文档以 Windows 桌面版 `V2.0.5` 本地发布候选源码树为准。正式交付目标是 Windows 10/11 x64；仓库仍保留 macOS、Linux 和 Android 前端目标，但本源码树不包含 `android-shell/`，不能直接构建 APK。
 
 ## V2.0.5 交付形态
 
 | 产物 | 定位 | 说明 |
 | --- | --- | --- |
 | GitHub 仓库与源码归档 | 主体 | AGPLv3 开源源码，是项目的主要交付和协作入口。 |
-| `FHL-Image-Studio-Desktop-V2.0.5-Windows-Portable.zip` | Windows 便利包 | 封板时生成的唯一预编译 Windows 包；当前开发阶段尚未生成。 |
-| `FHL-Image-Studio-Desktop-V2.0.5-Source` | 本地验收暂存 | 封板时生成的干净源码；排除 API、用户图片、日志、本机配置、WebView 数据和二进制。 |
+| `FHL-Image-Studio-Desktop-V2.0.5-Windows-Portable.zip` | Windows 便携包 | 唯一预编译 Windows 包；本地候选通过后才可等待 GitHub 发布授权。 |
+| `FHL-Image-Studio-Desktop-V2.0.5-Windows-Source.zip` | 干净源码包 | 与发布分支提交对应；排除 API、用户图片、日志、本机配置、WebView 数据和二进制。 |
+| `SHA256SUMS.txt` | 完整性清单 | 记录 Portable 与 Source ZIP 的 SHA-256。 |
 
 已发布版本从 [GitHub Releases](https://github.com/supart/fhl-image-studio/releases) 下载。项目不提供 Setup、MSI 或 MSIX；Windows 用户直接解压 Portable ZIP。
 
@@ -151,5 +152,5 @@ Linux 需要目标系统的 GTK/WebKitGTK 开发依赖，再在 `image-studio/` 
 
 - `product-version.json` 是产品版本唯一来源；`scripts/sync-version-metadata.mjs --check` 校验所有活动元数据，`--write` 执行受控同步。
 - `.github/workflows/ci.yml` 运行前端、Worker、Go、Windows Wails 构建和发布安全检查。
-- `.github/workflows/release.yml` 只接受 `windows-v2.0.5-release`，构建 Portable ZIP 并附加到 GitHub Release；当前开发阶段不执行。
+- `.github/workflows/release.yml` 只接受 `windows-v2.0.5-release`；本地候选阶段不执行，不推送、不打标签、不创建 GitHub Release。
 - V2.0.3 的历史验收结果继续保存在 [V2.0.3_ACCEPTANCE_REPORT.md](../V2.0.3_ACCEPTANCE_REPORT.md)。

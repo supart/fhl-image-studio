@@ -6,7 +6,7 @@
 >
 > 方汤圆修改版项目地址：https://github.com/supart/fhl-image-studio
 
-FHL Image Studio 方汤圆修改版是基于 Image-Studio 的独立修改发行版，面向桌面端图片生成、图生图、编辑和提示词工作流。本仓库当前开发版本为桌面版 `V2.0.5`，采用 AGPLv3 发布，不内置任何 API Key、测试图片或个人本机配置。
+FHL Image Studio 方汤圆修改版是基于 Image-Studio 的独立修改发行版，面向桌面端图片生成、图生图、编辑和提示词工作流。当前 Windows 版本为 `V2.0.5` 本地发布候选，采用 AGPLv3 发布，不内置任何 API Key、测试图片或个人本机配置。
 
 本项目与上游原项目无隶属、背书或维护关系。请在二次分发、公开部署或网络服务使用时遵守 AGPLv3 的源码提供义务。
 
@@ -16,6 +16,7 @@ FHL Image Studio 方汤圆修改版是基于 Image-Studio 的独立修改发行�
 - 提示词模块：复制、清空、模板/历史、基础 AI 优化、指令改写提示词。
 - 反推提示词：导入图片后上传给支持视觉输入的文本模型，返回中文文生图 prompt。
 - FHL 文本与生图凭据彻底分离：独立 Responses 文本 API（新安装默认 `gpt-5.6-sol`，兼容 `gpt-5.5` 和自定义模型）服务于 AI 优化和图片反推，Images Key 不参与文本请求。
+- FHL 生图模型目录只显示 provider 实际返回的 `gpt-image-2`、`gpt-image-2.5-flare` 和 `gpt-image-2.5-sunburst`；Flare/Sunburst 支持普通图像与真实 Alpha 透明 PNG。
 - FHL Images 连续池：固定 10 个独立 Key 槽，按每 API `1–5` 并发计算总容量，批量任务保留独立任务、API 来源、取消和结果。
 - 工作区：多标签工作区分别保存 prompt、参数、源图、当前结果和运行状态。
 - 历史记录：本地 IndexedDB 保存，支持搜索、筛选、复用参数、设置源图和导入导出。
@@ -58,9 +59,10 @@ Photoshop UXP 插件是与桌面版、安卓版并列的独立销售项目。它
 - [功能说明](./docs/features.md)
 - [数据位置与故障排除](./docs/troubleshooting.md)
 - [构建与发布](./docs/build.md)
-- [V2.0.5 开发基线说明](./RELEASE_NOTES_DESKTOP_V2.0.5.md)
+- [V2.0.5 发布说明](./RELEASE_NOTES_DESKTOP_V2.0.5.md)
+- [V2.0.5 验收报告](./V2.0.5_ACCEPTANCE_REPORT.md)
 - [V2.0.5 阶段升级记录（V2.0.4 → V2.0.5）](./docs/changes/2026-11-07-v2.0.4-to-v2.0.5-upgrade-record.md)
-- [V2.0.5 GitHub 项目介绍草稿](./docs/V2.0.5_PROJECT_INTRO_DRAFT.md)
+- [V2.0.5 GitHub 更新材料](./docs/V2.0.5_GITHUB_UPDATE_MATERIALS.md)
 - [项目结构](./docs/project-structure.md)
 - [V2.0.4 正式发布说明（历史）](./RELEASE_NOTES_DESKTOP_V2.0.4.md)
 - [V2.0.4 验收报告（历史）](./V2.0.4_ACCEPTANCE_REPORT.md)
@@ -69,7 +71,7 @@ Photoshop UXP 插件是与桌面版、安卓版并列的独立销售项目。它
 
 单批实现和排错过程记录在 [`docs/changes/`](./docs/changes/)；`PROJECT_CONTEXT.md` 只用于当前开发断点和接手恢复，不作为长期产品说明。
 
-V2.0.5 当前阶段已完成 GPT Image 2.5 模型目录、普通图像/透明 PNG 模式、真实 Alpha 校验和 CLI 同步的桌面适配；Android 对等升级将在独立开发窗口中按阶段记录继续推进。
+V2.0.5 已完成 GPT Image 2.5 模型目录、普通图像/透明 PNG 模式、真实 Alpha 校验和 CLI 同步的 Windows 桌面适配，并进入本地发布候选阶段；Android 对等升级在独立项目中推进。
 
 V2.0.5 的本地 Git、分层检查和批次记录遵循 [AGENTS.md](./AGENTS.md) 与 `scripts/dev-check.ps1`。V2.0.4 工作流和历史版本目录保持只读。
 
@@ -165,7 +167,7 @@ wails build
 powershell -ExecutionPolicy Bypass -File .\scripts\check-compliance-package.ps1 -Root .
 ```
 
-CI 会在 GitHub Actions 中分别执行版本一致性、Go、前端和发布安全检查。未来 Windows Portable 的正式发布只接受清单指定的 `windows-v2.0.5-release` 标签，不会触发或覆盖 macOS 的 Release；当前开发分支不会自动发布。
+CI 会在 GitHub Actions 中分别执行版本一致性、Go、前端和发布安全检查。Windows Portable 的正式发布只接受清单指定的 `windows-v2.0.5-release` 标签，不会触发或覆盖 macOS 的 Release；本地发布候选分支不会自动发布。
 
 ## API 配置
 

@@ -1,15 +1,16 @@
-# FHL Studio Windows V2.0.5 开发交接
+# FHL Studio Windows V2.0.5 发布候选交接
 
-## 当前基线
+## 当前发布基线
 
-- 开发目录：`V2.0.5-开发版\桌面V2.0.5-开发整合包\源码`。
-- 分支：`codex/windows-v2.0.5-development`。
+- 发布工作树：`V2.0.5-开发版\桌面V2.0.5-发布候选工作树\源码`。
+- 分支：`release/windows-v2.0.5`；起点：`472c9a682906799af678095a1ff338a3727c419e`。
+- 原开发工作树和 `127.0.0.1:5173` 保持运行，本发布批次不停止或改写该环境。
 - 起始提交：`f429b31a7360cd1561a1a3efc40c24a388053c06`。
 - 功能实施前 HEAD：`8aed2fa5a827bd940a9ceaac21e1c7a501659e20`。
 - 上游正式基线：`release/windows-v2.0.4`；正式标签 `windows-v2.0.4-release` 指向 `66b96dbc5f4ec9d395072c381404444016943dfe`。
 - `product-version.json`：`2.0.5 / V2.0.5 / windows-v2.0.5-release`。
-- 当前状态：GPT Image 2.5 与透明 PNG 功能已实现并建立本地功能检查点 `d089389`；尚未推送、打标签或生成正式 Portable。
-- 阶段整理文档：`docs/changes/2026-11-07-v2.0.4-to-v2.0.5-upgrade-record.md`；GitHub 项目介绍草稿：`docs/V2.0.5_PROJECT_INTRO_DRAFT.md`。
+- 当前状态：GPT Image 2.5 与透明 PNG 功能已实现，用户已确认手动测试无异常；正在从干净发布分支生成本地候选附件。
+- 升级总记录：`docs/changes/2026-11-07-v2.0.4-to-v2.0.5-upgrade-record.md`；GitHub 材料：`docs/V2.0.5_GITHUB_UPDATE_MATERIALS.md`；验收报告：`V2.0.5_ACCEPTANCE_REPORT.md`。
 
 ## 2026-11-07 真实 provider 验收断点
 
@@ -85,3 +86,12 @@
 - 浏览器只读复核：左侧“模式”卡片中的“普通图像 / 透明 PNG”按钮完整可见；未点击生成、模型拉取或凭据控件。
 - 本地功能检查点：`d089389`（`feat(windows): add GPT Image 2.5 transparent output`）；提交钩子通过差异格式、版本元数据、工作区与暂存文件安全检查。
 - 详细记录：`docs/changes/2026-11-09-windows-v2.0.5-stabilization-checkpoint.md`。
+
+## 2026-11-09 Windows V2.0.5 本地发布候选
+
+- 用户确认当前 Windows V2.0.5 手动测试无异常后，从检查点 `472c9a6` 创建本地分支 `release/windows-v2.0.5` 和独立发布工作树。
+- 本批生成 Portable ZIP、Source ZIP、`SHA256SUMS.txt`、正式升级说明、验收报告和 GitHub 更新材料；不推送、不打标签、不创建 Release。
+- 只清理发布附件，不读取、删除或迁移当前 Windows 账户的 Credential Manager 数据，不修改开发工作树中的本机 API 配置。
+- 公开 CLI 示例恢复无 Key 默认值：文本模型 `gpt-5.6-sol`、普通背景、PNG、2K、标准质量；生图模型验证时间与目录 Base URL 为空。
+- 长构建恢复点为包含 `docs/changes/2026-11-09-windows-v2.0.5-local-release-candidate.md` 的发布分支干净提交；候选输出根为 `V2.0.5-开发版\发布候选输出\20261109-windows-v2.0.5-local-candidate`。
+- 自动验证和封包只使用离线 Mock 与本地 fixture，不发起模型拉取、文本、反推或生图请求。

@@ -106,7 +106,7 @@ describe("FHLImageModelConfig", () => {
     mocks.state.activeProfileId = first.id;
     mocks.state.proxyMode = "custom";
     mocks.state.proxyURL = "http://127.0.0.1:7890";
-    mocks.getStoredAPIKey.mockResolvedValue("sk-active-images-abcdefgh");
+    mocks.getStoredAPIKey.mockResolvedValue("fixture-active-images-key");
     mocks.listImageModelsFromUpstream.mockResolvedValue({
       modelCount: 3,
       models: [
@@ -121,7 +121,7 @@ describe("FHLImageModelConfig", () => {
 
     await waitFor(() => expect(mocks.listImageModelsFromUpstream).toHaveBeenCalledWith(
       FHL_BASE_URL,
-      "sk-active-images-abcdefgh",
+      "fixture-active-images-key",
       "custom",
       "http://127.0.0.1:7890",
       undefined,
@@ -159,7 +159,7 @@ describe("FHLImageModelConfig", () => {
     mocks.state.profiles = [active];
     mocks.state.activeProfileId = active.id;
     mocks.state.imageBackgroundMode = "transparent";
-    mocks.getStoredAPIKey.mockResolvedValue("sk-active-images-abcdefgh");
+    mocks.getStoredAPIKey.mockResolvedValue("fixture-active-images-key");
     mocks.listImageModelsFromUpstream.mockResolvedValue({
       modelCount: 1,
       models: [{ id: "gpt-image-2" }],
@@ -180,7 +180,7 @@ describe("FHLImageModelConfig", () => {
     const second = imageProfile(2);
     mocks.state.profiles = [first, second];
     mocks.state.activeProfileId = first.id;
-    mocks.getStoredAPIKey.mockResolvedValue("sk-active-images-abcdefgh");
+    mocks.getStoredAPIKey.mockResolvedValue("fixture-active-images-key");
     mocks.listImageModelsFromUpstream.mockResolvedValue({
       modelCount: 1,
       models: [{ id: "gpt-image-2" }],

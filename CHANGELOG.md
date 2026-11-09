@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 桌面版 V2.0.5 本地发布候选 - 2026-11-09
+
+- 用户已确认当前 Windows V2.0.5 手动测试无异常；从已验收提交 `472c9a6` 建立独立本地分支 `release/windows-v2.0.5`，整理 Portable、干净源码包、SHA-256 清单和 GitHub 更新材料。
+- 发布附件恢复无 API、无活动 Profile 的默认状态；公开 CLI 示例 Key 为空，文本模型为 `gpt-5.6-sol`，普通背景、PNG、2K、标准质量，生图模型验证时间和目录 Base URL 保持空值。
+- 本地发布候选不会读取、删除或打包当前 Windows 账户的 Credential Manager 数据；`config/cli.env.local`、WebView、模型目录缓存、用户图片、PSD、历史、任务、日志和输出均不得进入附件。
+- 本批不推送、不打标签、不创建 GitHub Release；正式附件只接受包含发布说明和验收报告的干净发布分支提交。
+
 ## 桌面版 V2.0.5 GPT Image 2.5 适配 - 2026-11-06
 
 - 2026-11-09 稳定化检查点：当工作区仍保存透明模式但当前模型目录缓存缺失或验证失效时，现在会立即回退普通图像并说明原因，避免按钮状态与任务快照不一致；完整离线门禁再次通过，详见 `docs/changes/2026-11-09-windows-v2.0.5-stabilization-checkpoint.md`。
