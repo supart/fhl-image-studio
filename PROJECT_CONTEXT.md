@@ -98,3 +98,4 @@
 - 首次完整 Wails 构建在重新生成 Go 绑定后暴露类型边界：Go `GenerateOptions.imageBackgroundMode` 生成成 `string`，此前手工窄化的绑定被覆盖。修复在 Wails 提交前将值规范化为 `standard | transparent`，并保留生成器真实绑定；typecheck、Node `770/0/1` 和 UI `138/138` 已复验通过，候选附件必须从包含该修复的新提交重新构建。
 - `73f286f` 的完整 Wails/CLI 重建和 Portable 封包已成功；随后源码暂存发现 `prepare-release-source.ps1` 为无 BOM UTF-8，Windows PowerShell 5.1 会误解码中文字符串并解析失败。发布工具需转换为带 BOM UTF-8、提交并重跑 Fast/Batch 与全部封包验证后才能形成最终候选。
 - `09aed57` 重建与源码暂存成功；Portable 安全扫描、源码目录合规扫描均为 0 问题。源码 ZIP 扫描器将正式文档 `workspace-session-isolation-18a.md` 误报为私有 `session-*` 文件，需把 ZIP 规则收紧为仅匹配路径段开头的 `session-` 文件名，再从新提交重建并复扫全部附件。
+- `0ddbda7` 已修复 ZIP 私有会话文件误报；包含本条最终记录的发布分支 HEAD 是唯一候选源。其 Fast/Batch、完整 Wails/CLI 重建、源码暂存、原目录/ZIP/独立解压扫描、默认配置、CLI 只读状态和 Photoshop 六字段检查均须全部通过；最终文件大小、SHA-256 与工具链记录只保存在候选输出目录的 `LOCAL_VERIFICATION_REPORT.md` 和 `SHA256SUMS.txt`，不为写入构建后哈希再次改动源码提交。
