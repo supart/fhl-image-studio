@@ -102,6 +102,9 @@ export namespace backend {
 	    quality: string;
 	    size: string;
 	    partialImages: number;
+	    backgroundMode: string;
+	    validatedAt: string;
+	    catalogBaseURL: string;
 
 	    static createFrom(source: any = {}) {
 	        return new CLIConfigSyncInput(source);
@@ -121,6 +124,9 @@ export namespace backend {
 	        this.quality = source["quality"];
 	        this.size = source["size"];
 	        this.partialImages = source["partialImages"];
+	        this.backgroundMode = source["backgroundMode"];
+	        this.validatedAt = source["validatedAt"];
+	        this.catalogBaseURL = source["catalogBaseURL"];
 	    }
 	}
 	export class CLIConfigSyncResult {
@@ -145,6 +151,8 @@ export namespace backend {
 	    size: string;
 	    quality: string;
 	    outputFormat: string;
+	    backgroundMode: string;
+	    imageBackgroundMode?: "standard" | "transparent";
 	    imagePaths: string[];
 	    imagePath: string;
 	    maskB64: string;
@@ -176,6 +184,8 @@ export namespace backend {
 	        this.size = source["size"];
 	        this.quality = source["quality"];
 	        this.outputFormat = source["outputFormat"];
+	        this.backgroundMode = source["backgroundMode"];
+	        this.imageBackgroundMode = source["imageBackgroundMode"];
 	        this.imagePaths = source["imagePaths"];
 	        this.imagePath = source["imagePath"];
 	        this.maskB64 = source["maskB64"];
@@ -194,6 +204,73 @@ export namespace backend {
 	        this.concurrencyLimit = source["concurrencyLimit"];
 	        this.partialImages = source["partialImages"];
 	    }
+	}
+	export class ImageModelInfo {
+	    id: string;
+	    description: string;
+	    imageCapable: boolean;
+	    supportsGenerations: boolean;
+	    supportsEdits: boolean;
+	    supportsTransparency: boolean;
+
+	    static createFrom(source: any = {}) {
+	        return new ImageModelInfo(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.description = source["description"];
+	        this.imageCapable = source["imageCapable"];
+	        this.supportsGenerations = source["supportsGenerations"];
+	        this.supportsEdits = source["supportsEdits"];
+	        this.supportsTransparency = source["supportsTransparency"];
+	    }
+	}
+	export class ListImageModelsOptions {
+	    apiKey: string;
+	    baseURL: string;
+	    proxyMode: string;
+	    proxyURL: string;
+
+	    static createFrom(source: any = {}) {
+	        return new ListImageModelsOptions(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.apiKey = source["apiKey"];
+	        this.baseURL = source["baseURL"];
+	        this.proxyMode = source["proxyMode"];
+	        this.proxyURL = source["proxyURL"];
+	    }
+	}
+	export class ListImageModelsResult {
+	    modelCount: number;
+	    models: ImageModelInfo[];
+
+	    static createFrom(source: any = {}) {
+	        return new ListImageModelsResult(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.modelCount = source["modelCount"];
+	        this.models = this.convertValues(source["models"], ImageModelInfo);
+	    }
+
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) return a;
+		    if (a.slice && a.map) return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) a[key] = new classs(a[key]);
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 	export class ImageTransformResult {
 	    path: string;

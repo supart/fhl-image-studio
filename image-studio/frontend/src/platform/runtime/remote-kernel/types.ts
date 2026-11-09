@@ -17,6 +17,7 @@ export type RemoteGeneratePayload = {
   size: string;
   quality: string;
   outputFormat: string;
+  imageBackgroundMode?: "standard" | "transparent";
   imagePaths: string[];
   imagePath: string;
   maskB64: string;
@@ -98,11 +99,13 @@ export const PARTIAL_FINAL_MATCH_MESSAGE = "上游返回的最终图与中间预
 export class RemoteKernelError extends Error {
   rawPath: string | null;
   apimartTaskId?: string;
+  errorCode?: string;
 
-  constructor(message: string, rawPath: string | null = null) {
+  constructor(message: string, rawPath: string | null = null, errorCode?: string) {
     super(message);
     this.name = "RemoteKernelError";
     this.rawPath = rawPath;
+    this.errorCode = errorCode;
   }
 }
 

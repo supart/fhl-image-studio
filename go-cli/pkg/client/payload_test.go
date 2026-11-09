@@ -62,6 +62,35 @@ func TestBuildPayloadUsesSizeAndQuality(t *testing.T) {
 	}
 }
 
+func TestBuildPayloadTransparentUsesImageToolAndForcesPNG(t *testing.T) {
+	raw, err := BuildPayload(Options{
+		Prompt:         "transparent logo",
+		ImageModelID:   "gpt-image-2.5-sunburst",
+		TextModelID:    "gpt-5.6-sol",
+		OutputFormat:   "jpeg",
+		BackgroundMode: BackgroundModeTransparent,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload := mustDecodePayload(t, raw)
+	if payload["model"] != "gpt-5.6-sol" {
+		t.Fatalf("Responses top-level model = %v, want text model", payload["model"])
+	}
+	tool := payload["tools"].([]any)[0].(map[string]any)
+	if tool["type"] != "image_generation" || tool["model"] != "gpt-image-2.5-sunburst" {
+		t.Fatalf("image tool = %#v", tool)
+	}
+	if tool["background"] != "transparent" || tool["output_format"] != "png" {
+		t.Fatalf("transparent tool fields = %#v", tool)
+	}
+	input := payload["input"].([]any)[0].(map[string]any)
+	text := input["content"].([]any)[0].(map[string]any)["text"].(string)
+	if strings.Count(text, TransparentPromptSuffix) != 1 {
+		t.Fatalf("transparent prompt suffix count = %d: %q", strings.Count(text, TransparentPromptSuffix), text)
+	}
+}
+
 func TestBuildPayloadPreservesAllQualityLevels(t *testing.T) {
 	for _, quality := range []string{"auto", "low", "medium", "high"} {
 		t.Run(quality, func(t *testing.T) {

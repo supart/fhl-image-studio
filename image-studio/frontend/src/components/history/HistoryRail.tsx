@@ -44,7 +44,7 @@ export function HistoryRail() {
     profiles, activeProfileId, setActiveProfile,
     openUpstreamConfig, openHistoryTimeline, openMaterialManager, testAPIKey, isTestingKey,
     historyRailCollapsed, setHistoryRailCollapsed,
-    activeWorkspaceId, mode, prompt, size, quality, outputFormat,
+    activeWorkspaceId, mode, prompt, size, quality, outputFormat, imageBackgroundMode,
     batchResults, streamPreviews, runningJobs, jobsTotal, jobsCompleted, isRunning, errorMessage,
     workspaces, batchTasksById,
     jobGroupsByWorkspace,
@@ -89,8 +89,9 @@ export function HistoryRail() {
     size,
     quality,
     outputFormat,
+    imageBackgroundMode,
     currentImage,
-  }), [activeWorkspaceId, currentImage, mode, outputFormat, prompt, quality, size, streamPreviews]);
+  }), [activeWorkspaceId, currentImage, imageBackgroundMode, mode, outputFormat, prompt, quality, size, streamPreviews]);
   const singleFailureMessage = !isRunning
     && jobsTotal === 1
     && batchResults.length === 0

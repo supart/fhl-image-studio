@@ -250,6 +250,7 @@ export function saveActiveWorkspaceSnapshot(s: StudioState): Workspace[] {
       size: s.size,
       quality: s.quality,
       outputFormat: s.outputFormat,
+      imageBackgroundMode: s.imageBackgroundMode,
       seed: s.seed,
       batchCount: s.batchCount,
       continuousGenerateTest: s.continuousGenerateTest,

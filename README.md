@@ -59,6 +59,8 @@ Photoshop UXP 插件是与桌面版、安卓版并列的独立销售项目。它
 - [数据位置与故障排除](./docs/troubleshooting.md)
 - [构建与发布](./docs/build.md)
 - [V2.0.5 开发基线说明](./RELEASE_NOTES_DESKTOP_V2.0.5.md)
+- [V2.0.5 阶段升级记录（V2.0.4 → V2.0.5）](./docs/changes/2026-11-07-v2.0.4-to-v2.0.5-upgrade-record.md)
+- [V2.0.5 GitHub 项目介绍草稿](./docs/V2.0.5_PROJECT_INTRO_DRAFT.md)
 - [项目结构](./docs/project-structure.md)
 - [V2.0.4 正式发布说明（历史）](./RELEASE_NOTES_DESKTOP_V2.0.4.md)
 - [V2.0.4 验收报告（历史）](./V2.0.4_ACCEPTANCE_REPORT.md)
@@ -66,6 +68,8 @@ Photoshop UXP 插件是与桌面版、安卓版并列的独立销售项目。它
 - [V2.0.3 历史验收报告](./V2.0.3_ACCEPTANCE_REPORT.md)
 
 单批实现和排错过程记录在 [`docs/changes/`](./docs/changes/)；`PROJECT_CONTEXT.md` 只用于当前开发断点和接手恢复，不作为长期产品说明。
+
+V2.0.5 当前阶段已完成 GPT Image 2.5 模型目录、普通图像/透明 PNG 模式、真实 Alpha 校验和 CLI 同步的桌面适配；Android 对等升级将在独立开发窗口中按阶段记录继续推进。
 
 V2.0.5 的本地 Git、分层检查和批次记录遵循 [AGENTS.md](./AGENTS.md) 与 `scripts/dev-check.ps1`。V2.0.4 工作流和历史版本目录保持只读。
 

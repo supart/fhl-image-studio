@@ -28,9 +28,11 @@ export function Seg({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function SegItem({ active, onClick, children }: {
+export function SegItem({ active, onClick, disabled = false, title, children }: {
   active: boolean;
   onClick: () => void;
+  disabled?: boolean;
+  title?: string;
   children: React.ReactNode;
 }) {
   const { usesFluentUI } = usePlatform();
@@ -38,7 +40,10 @@ export function SegItem({ active, onClick, children }: {
     <button
       type="button"
       onClick={onClick}
-      className={`platform-chip flex-1 px-3 py-1.5 text-[12px] font-medium leading-none transition-colors ${
+      disabled={disabled}
+      title={title}
+      aria-disabled={disabled || undefined}
+      className={`platform-chip flex-1 px-3 py-1.5 text-[12px] font-medium leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
         active
           ? "active bg-white text-zinc-900 shadow-sm dark:bg-zinc-900 dark:text-zinc-100"
           : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"

@@ -37,6 +37,13 @@ type GenerateOptions struct {
 	Quality        string `json:"quality"`
 	// OutputFormat:"png" | "jpeg" | "webp"。空时回退到 client.OutputFormat 默认("png")。
 	OutputFormat string `json:"outputFormat"`
+	// BackgroundMode is "standard" (default) or "transparent". It is kept
+	// separate from OutputFormat because PNG does not imply an alpha canvas.
+	BackgroundMode string `json:"backgroundMode"`
+	// ImageBackgroundMode is the workspace-facing name used by the V2.0.5
+	// frontend. Keep BackgroundMode above for older callers and prefer this
+	// value when both fields are present.
+	ImageBackgroundMode string `json:"imageBackgroundMode,omitempty"`
 
 	// Multi-reference: zero or more source images for edit mode. Each is a
 	// path on disk (frontend writes imports / generated PNGs to disk so we
@@ -72,6 +79,15 @@ type GenerateOptions struct {
 	ConcurrencyLimit int `json:"concurrencyLimit"`
 	// PartialImages controls Responses API stream preview count. 0 keeps the app default.
 	PartialImages int `json:"partialImages"`
+}
+
+// effectiveBackgroundMode accepts both the legacy desktop field and the
+// workspace field used by newer frontend/runtime payloads.
+func (o GenerateOptions) effectiveBackgroundMode() string {
+	if strings.TrimSpace(o.ImageBackgroundMode) != "" {
+		return o.ImageBackgroundMode
+	}
+	return o.BackgroundMode
 }
 
 // PromptOptimizeOptions is the request shape for one-click prompt revision.
@@ -190,8 +206,9 @@ type PreviewPayload struct {
 // 按钮调 OpenFile 把它在系统默认应用里打开。请求还没真正发出去就失败时(例如
 // 参数校验阶段)RawPath 为空。
 type ErrorPayload struct {
-	Message string `json:"message"`
-	RawPath string `json:"rawPath,omitempty"`
+	Message   string `json:"message"`
+	ErrorCode string `json:"errorCode,omitempty"`
+	RawPath   string `json:"rawPath,omitempty"`
 }
 
 // SelectFileResponse is returned by OpenImageDialog. New Wails builds return a

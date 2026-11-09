@@ -149,17 +149,37 @@ func RequestAndExtractWithRetriesAndPartial(
 	if onLog == nil {
 		onLog = func(string) {}
 	}
+	if err := ValidateBackgroundMode(opts.ImageModelID, opts.BackgroundMode); err != nil {
+		return ImageResult{}, "", err
+	}
+	if err := ValidateBackgroundAPIMode(opts.APIMode, opts.BackgroundMode); err != nil {
+		return ImageResult{}, "", err
+	}
+	if NormalizeBackgroundMode(string(opts.BackgroundMode)) == BackgroundModeTransparent {
+		opts.OutputFormat = "png"
+	}
 	opts = routeFHLImagesOptions(opts, onLog)
+	var (
+		result  ImageResult
+		rawPath string
+		err     error
+	)
 	switch opts.APIMode {
 	case APIModeImages:
-		return imagesAPIWithRetries(ctx, opts, outputDir, timestamp, onLog, onProgress, onPartial)
+		result, rawPath, err = imagesAPIWithRetries(ctx, opts, outputDir, timestamp, onLog, onProgress, onPartial)
 	case APIModeApimart:
-		return apimartAPIWithRetries(ctx, opts, outputDir, timestamp, onLog, onProgress)
+		result, rawPath, err = apimartAPIWithRetries(ctx, opts, outputDir, timestamp, onLog, onProgress)
 	case APIModeRunningHub:
-		return runningHubAPIWithRetries(ctx, opts, outputDir, timestamp, onLog, onProgress)
+		result, rawPath, err = runningHubAPIWithRetries(ctx, opts, outputDir, timestamp, onLog, onProgress)
 	default:
-		return responsesAPIWithRetries(ctx, transport, opts, outputDir, timestamp, onLog, onProgress, onPartial)
+		result, rawPath, err = responsesAPIWithRetries(ctx, transport, opts, outputDir, timestamp, onLog, onProgress, onPartial)
 	}
+	if err == nil && NormalizeBackgroundMode(string(opts.BackgroundMode)) == BackgroundModeTransparent {
+		if validationErr := ValidateTransparentPNGBase64(result.ImageB64); validationErr != nil {
+			return ImageResult{}, rawPath, validationErr
+		}
+	}
+	return result, rawPath, err
 }
 
 const fhlBaseURLForImageRouting = "https://www.fhl.mom"
@@ -187,7 +207,7 @@ func routeFHLImagesOptions(opts Options, onLog func(string)) Options {
 	if opts.APIMode != APIModeImages || !isFHLBaseURL(opts.BaseURL) {
 		return opts
 	}
-	if isGPTImage2Model(opts.ImageModelID) {
+	if IsGPTImage2Model(opts.ImageModelID) || IsGPTImage25Model(opts.ImageModelID) {
 		if opts.Mode != ModeEdit || !hasMultipleEditSources(opts) {
 			return opts
 		}
@@ -238,7 +258,7 @@ func isExactSizeString(raw string) bool {
 }
 
 func shouldPreferResponsesForExactFHLSize(opts Options) bool {
-	if opts.APIMode != APIModeImages || !isFHLBaseURL(opts.BaseURL) || isGPTImage2Model(opts.ImageModelID) {
+	if opts.APIMode != APIModeImages || !isFHLBaseURL(opts.BaseURL) || IsGPTImage2Model(opts.ImageModelID) || IsGPTImage25Model(opts.ImageModelID) {
 		return false
 	}
 	size := strings.ToLower(strings.TrimSpace(opts.Size))
@@ -256,7 +276,7 @@ func shouldPreferResponsesForExactFHLSize(opts Options) bool {
 
 func stableFHLImagesSize(opts Options) string {
 	size := strings.ToLower(strings.TrimSpace(opts.Size))
-	if opts.APIMode != APIModeImages || !isFHLBaseURL(opts.BaseURL) || isGPTImage2Model(opts.ImageModelID) || !isExactSizeString(size) {
+	if opts.APIMode != APIModeImages || !isFHLBaseURL(opts.BaseURL) || IsGPTImage2Model(opts.ImageModelID) || IsGPTImage25Model(opts.ImageModelID) || !isExactSizeString(size) {
 		return opts.Size
 	}
 	if stable, ok := stableFHLImagesSizeOverrides[size]; ok {
@@ -347,7 +367,7 @@ func stabilizeResponsesOptionsForAttempt(opts Options, attempt int) Options {
 		next.AllowPromptAdaptation = true
 	}
 	if attempt >= 3 {
-		if !isGPTImage2Model(next.ImageModelID) {
+		if !IsGPTImage2Model(next.ImageModelID) && !IsGPTImage25Model(next.ImageModelID) {
 			next.Size = stableResponsesRetrySize(next.Size)
 		}
 		if next.Quality == "" || next.Quality == "auto" || next.Quality == "high" {
@@ -355,14 +375,6 @@ func stabilizeResponsesOptionsForAttempt(opts Options, attempt int) Options {
 		}
 	}
 	return next
-}
-
-func isGPTImage2Model(modelID string) bool {
-	model := strings.TrimSpace(modelID)
-	if model == "" {
-		model = ImageModel
-	}
-	return strings.HasPrefix(strings.ToLower(model), "gpt-image-2")
 }
 
 func stableResponsesRetrySize(size string) string {

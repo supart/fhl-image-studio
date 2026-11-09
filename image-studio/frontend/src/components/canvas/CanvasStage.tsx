@@ -94,6 +94,7 @@ function itemWithTaskApiSource(item: HistoryItem, task: BatchTaskRecord | null |
   const size = task.size || item.size;
   const quality = task.quality || item.quality;
   const outputFormat = task.outputFormat || item.outputFormat;
+  const imageBackgroundMode = task.imageBackgroundMode || item.imageBackgroundMode;
   if (
     apiMode === item.apiMode
     && apiProfileId === item.apiProfileId
@@ -102,6 +103,7 @@ function itemWithTaskApiSource(item: HistoryItem, task: BatchTaskRecord | null |
     && size === item.size
     && quality === item.quality
     && outputFormat === item.outputFormat
+    && imageBackgroundMode === item.imageBackgroundMode
   ) {
     return item;
   }
@@ -114,6 +116,7 @@ function itemWithTaskApiSource(item: HistoryItem, task: BatchTaskRecord | null |
     size,
     quality,
     outputFormat,
+    imageBackgroundMode,
   };
 }
 
@@ -129,6 +132,7 @@ function historyContextItemFromBatchTask(task: BatchTaskRecord): HistoryItem {
     size: task.size,
     quality: task.quality,
     outputFormat: task.outputFormat,
+    imageBackgroundMode: task.imageBackgroundMode,
     createdAt: task.updatedAt || task.createdAt,
     seed: task.seed,
     negativePrompt: task.negativePrompt,
@@ -151,6 +155,7 @@ function historyContextItemFromJobGroup(group: JobGroupSnapshot, slot: JobSlotSn
     size: group.size,
     quality: group.quality,
     outputFormat: group.outputFormat,
+    imageBackgroundMode: group.imageBackgroundMode,
     createdAt: slot.updatedAt || group.createdAt,
     seed: group.seed,
     negativePrompt: group.negativePrompt,
@@ -367,6 +372,7 @@ export function CanvasStage() {
     size: useStudioStore.getState().size,
     quality: useStudioStore.getState().quality,
     outputFormat: useStudioStore.getState().outputFormat,
+    imageBackgroundMode: useStudioStore.getState().imageBackgroundMode,
     currentImage,
   });
   const activeWorkspace = workspaces.find((workspace) => workspace.id === activeWorkspaceId);

@@ -48,6 +48,8 @@ export function ImportImagePath(arg1:string):Promise<backend.ImportedImage>;
 
 export function ListBatchInputImages(arg1:string):Promise<backend.BatchInputDirectory>;
 
+export function ListImageModels(arg1:backend.ListImageModelsOptions):Promise<backend.ListImageModelsResult>;
+
 export function OpenExternalURL(arg1:string):Promise<void>;
 
 export function OpenFile(arg1:string):Promise<void>;

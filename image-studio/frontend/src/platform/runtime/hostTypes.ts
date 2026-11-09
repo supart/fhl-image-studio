@@ -6,6 +6,7 @@ export type GenerationRequest = {
   size: string;
   quality: string;
   outputFormat: string;
+  imageBackgroundMode?: "standard" | "transparent";
   imagePaths: string[];
   imagePath: string;
   maskB64: string;
@@ -74,6 +75,20 @@ export type ProbeUpstreamOptionsLike = {
 export type ProbeUpstreamResultLike = {
   modelCount: number;
   models: string[];
+};
+
+export type ImageModelDescriptorLike = {
+  id: string;
+  description?: string;
+  imageCapable?: boolean;
+  supportsGenerations?: boolean;
+  supportsEdits?: boolean;
+  supportsTransparency?: boolean;
+};
+
+export type ListImageModelsResultLike = {
+  modelCount: number;
+  models: ImageModelDescriptorLike[];
 };
 
 export type JobStartedLike = { jobId: string };

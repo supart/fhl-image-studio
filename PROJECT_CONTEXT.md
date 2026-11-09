@@ -4,51 +4,83 @@
 
 - 开发目录：`V2.0.5-开发版\桌面V2.0.5-开发整合包\源码`。
 - 分支：`codex/windows-v2.0.5-development`。
-- 起始提交：`f429b31a7360cd1561a1a3efc40c24a388053c06`（V2.0.4 正式发布结果记录）。
-- 当前基线提交：本分支 HEAD（以 `git rev-parse HEAD` 为准；本批最终哈希见交接汇报）。
+- 起始提交：`f429b31a7360cd1561a1a3efc40c24a388053c06`。
+- 功能实施前 HEAD：`8aed2fa5a827bd940a9ceaac21e1c7a501659e20`。
 - 上游正式基线：`release/windows-v2.0.4`；正式标签 `windows-v2.0.4-release` 指向 `66b96dbc5f4ec9d395072c381404444016943dfe`。
-- 版本清单：`product-version.json` 已切换为 `2.0.5 / V2.0.5 / windows-v2.0.5-release`。
-- 当前阶段：只建立开发基线，不开发新业务功能，不生成正式 Portable，不打标签，不推送，不创建 Release。
+- `product-version.json`：`2.0.5 / V2.0.5 / windows-v2.0.5-release`。
+- 当前状态：GPT Image 2.5 与透明 PNG 功能已实现，工作树尚未提交、推送、打标签或生成正式 Portable。
+- 阶段整理文档：`docs/changes/2026-11-07-v2.0.4-to-v2.0.5-upgrade-record.md`；GitHub 项目介绍草稿：`docs/V2.0.5_PROJECT_INTRO_DRAFT.md`。
 
-## 保持不变的初始行为
+## 2026-11-07 真实 provider 验收断点
 
-- 默认无 API、无活动 Profile；API Key 与 Credential Manager 存储语义保持 V2.0.4。
-- 默认文本模型 `gpt-5.6-sol`。
-- Photoshop Bridge v1 与 `/health`、`/session`、`/profile`、capabilities 协商保持不变。
-- Portable 对接文件仍使用原文件名和六字段格式；Windows Portable 数据目录结构不变。
-- 多图参考仍重复发送 multipart `image`；局部重绘裁切与贴回关系不变。
+- 修复开发 Vite 代理写入 `config/cli.env.local` 时遗漏 `IMAGE_STUDIO_BACKGROUND_MODE`、`IMAGE_STUDIO_IMAGE_MODEL_VALIDATED_AT` 和 `IMAGE_STUDIO_IMAGE_MODEL_CATALOG_BASE_URL` 的问题；否则 UI 显示已验证但 CLI 任务会报 `image_model_not_validated`。
+- `npm run typecheck`、前端完整 Node 测试（769 passed / 0 failed / 1 skipped）和 `git diff --check` 通过。
+- 已通过当前 FHL Images 配置和 provider 返回的 17 个精确 ID 开始真实单图测试，固定提示词为“生成钓鱼的老虎”（界面实际完整提示词为一只老虎坐在湖边，认真用鱼竿钓鱼，清晰主体，湖面与山林背景，日间自然光，高质量插画。），普通 PNG 模式。
+- 已完成并记录：`gemini-3-pro-image-preview`（provider 400，requires an image model）、`gemini-3.1-flash-image-preview`（同类 400）、`gpt-4o-image`（同类 400）、`gpt-4o-image-vip`（同类 400）、`gpt-image`（无可用 gpt-5.5 channel）、`gpt-image-1`（Service temporarily unavailable）、`gpt-image-1-vip`（Service temporarily unavailable，最终等待后确认）、`gpt-image-1.5`（Service temporarily unavailable）、`gpt-image-2`（成功，已保存钓鱼老虎 PNG）、`gpt-image-2-adobe`（Service temporarily unavailable）、`gpt-image-2-pro`（Service temporarily unavailable）。
+- 已完成：`gpt-image-2-pro-vip`、`gpt-image-2-vip`（均 `Service temporarily unavailable`）、`gpt-image-2.5-flare`（成功）、`gpt-image-2.5-sunburst`（成功）、`sora_image`（provider 400，requires an image model）、`sora_image-vip`（同类 400）。目录返回的 17 个精确 ID 已全部做过一次真实 Images API 生成尝试。
+- 当前配置已恢复到真实成功的 `gpt-image-2.5-flare`，背景模式为 `standard`；本轮未做透明模式对比，以保持所有模型测试条件一致。成功 PNG 位于 `output/20261107-135408-105-一只老虎坐在湖边认真.png`（gpt-image-2）和 `output/20261107-144026-191-一只老虎坐在湖边认真.png`（gpt-image-2.5-flare）。
+- 真实调用仅使用 FHL Images 当前配置，不读取或输出密钥，不切换 provider 或模型；正式发布、推送和标签仍未执行。
 
-## 本批变更
+## 本批实现
 
-- 建立独立 Git worktree 和开发分支，未携带 V2.0.4 工作树的未跟踪交接文件。
-- 通过现有版本同步脚本更新 Wails、前端、CLI、客户端和 E2E 入口版本元数据。
-- 新增 V2.0.5 开发规则、发布说明草案、CHANGELOG 条目和基线变更记录。
-- 活动测试 fixture 与开发入口改为读取/验证 V2.0.5 身份；历史 V2.0.4 发布文档保留为只读证据。
-- 根 README、构建说明和当前文档索引已切换到 V2.0.5；V2.0.4 发布证据与历史变更记录未改写。
+- 独立 FHL Images 模型目录：当前活动 Images 槽位使用自己的 Key/Base URL 请求 `/v1/models`；产品目录只保留供应商确认的 `gpt-image-2`、`gpt-image-2.5-flare`、`gpt-image-2.5-sunburst`，并要求这些精确 ID 实际由 provider 返回；清洗、过滤、精确去重并屏蔽模糊 `gpt-image-2.5`。
+- 生图模型配置与文本模型配置完全分离；选择后事务更新十槽，Key/Base URL/provider/model 变化清除验证。
+- Windows、macOS 和浏览器桌面主创作参数区统一提供“普通图像 / 透明 PNG”分段入口；不支持时保留灰色禁用项并显示原因，高级参数区共享同一状态和 PNG 锁定规则。
+- 透明分段入口已按参考设计移动到左侧“模式”卡片，位于文生图/图生图按钮上方；创作参数区不再重复显示。
+- V2.0.4 profile 升级后必须成功拉取目录并明确选择模型；目录只存安全元数据、能力、说明和时间戳。
+- 工作区新增 `standard | transparent`；透明仅开放给已验证的 Flare/Sunburst，强制 PNG，提示后缀只追加一次。
+- Images generation/edit 与 Responses tool 分别发送透明字段；普通模式保持 V2.0.4 payload，多图继续重复 multipart `image`。
+- 模型、provider、API 形态、背景模式和 PNG 冻结进任务/历史/重试快照，不静默切换。
+- 最终 PNG 在保存前校验签名、解码、可见像素和真实 Alpha，失败码为 `invalid_transparent_output`。
+- CLI 增加背景模式、目录验证字段、模型一致性门禁及状态/结果 JSON 扩展。
 
-## 验证状态（2026-11-06）
+详细记录：`docs/changes/2026-11-06-windows-v2.0.5-gpt-image-2.5.md`。
 
-- `node scripts/sync-version-metadata.mjs --check`：通过，`V2.0.5 (windows-v2.0.5-release)`。
-- `git diff --check`：通过。
-- 前端 `npm run typecheck`：通过。
-- 前端 `npm run test:node`：`748 passed, 0 failed, 1 skipped`（总 749）。
-- 前端 `npm run test:ui`：`130 passed`（26 个文件）。
+## 最终验证记录（2026-11-07）
+
+已通过：
+
+- `node scripts/sync-version-metadata.mjs --check`。
+- `git diff --check`。
+- `scripts\dev-check.ps1 -Level Fast`：通过。
+- `scripts\dev-check.ps1 -Level Batch`：通过，包含离线 local smoke（models、responses、images generation、images edit、optimize）。
+- Desktop `go test . ./backend`、`go vet . ./backend`。
+- CLI `go test ./...`、`go vet ./...`。
+- 前端 `npm run typecheck`。
+- 前端 `npm run test:node`：`769 passed / 0 failed / 1 skipped`。
+- 前端 `npm run test:ui`：`138 passed`（28 个文件，含输出背景控件禁用/可用回归）。
 - 前端 `npm run lint`：`0 errors / 55 existing warnings`。
-- 前端 `npm run build:windows`：通过，Vite 转换 `1997 modules`。
-- Desktop `go test . ./backend`、`go vet . ./backend`：通过。
-- CLI `go test ./...`、`go vet ./...`：通过。
+- 前端 `npm run build:windows`：通过，Vite 转换 `2002 modules`。
 - Worker `npm test`：`5/5` 通过。
-- `scripts/dev-check.ps1 -Level Fast`：通过。
-- `scripts/dev-check.ps1 -Level Batch`：通过，包含离线 `local-smoke-check`；Mock health/models/responses/images/edit/optimize 均通过。
-- `scripts/dev-setup.ps1`：通过；未创建本地或远程 release tag。
-- 提交后工作树：clean；分支无 upstream，`origin` 保持只读参考。
+- 2026-11-07 透明入口收口后的完整门禁再次通过：`npm run test:node` `769 passed / 0 failed / 1 skipped`、`npm run test:ui` `138 passed`（28 个文件）、Desktop/CLI Go test 与 vet、Worker `5/5`、`scripts\dev-check.ps1 -Level Fast` 与 `-Level Batch`；Batch local smoke 仍仅使用离线 Mock。
 
-所有验证使用离线 Mock；未调用真实或付费文本、反推或生图 API。
+- 桌面/紧凑窗口布局：本机 Vite `http://127.0.0.1:5180/` 使用浏览器自动化检查；桌面 `1280x800` 与紧凑 `390x844` 均确认文本模型行、生图模型行、两个独立拉取按钮和“普通图像/透明 PNG”控件存在，未发现控件重叠或文本截断。Playwright 未安装，未联网安装依赖。
+- 2026-11-07 按用户参考图复核：浏览器模式卡片顺序为“输出背景”分段按钮、文生图/图生图、360 工作台；未在创作参数区发现重复背景按钮。
+- 自动化测试和 smoke 均使用离线 Mock；真实 provider 调用仅限本记录中的 17 个用户明确授权的 Images API 单图验收任务。
 
-## 边界
+## 兼容与边界
 
-未修改 V2.0.4 正式标签、Release 和附件、远程 `main`、V2.0.3、macOS、Android、Photoshop 插件或独立 `FHL-PS-Bridge-Contract`。未读取、迁移或打包本机凭据、用户数据、WebView、图片、PSD、历史、任务或日志。
+- 默认无 API、无活动 Profile；默认文本模型仍为 `gpt-5.6-sol`。
+- Credential Manager、Photoshop Bridge v1、`/health`、`/session`、`/profile`、capabilities、Portable 六字段文件、Windows 数据目录、局部重绘/贴回保持不变。
+- 未修改 V2.0.4 正式目录、标签、Release 或附件，未修改远程 `main`、V2.0.3/2.0.3.1、独立 macOS 项目或既有 DMG、Android、Photoshop 插件、独立 `FHL-PS-Bridge-Contract` 或 Adobe 旁载目录；本工作树只在共享桌面 UI 中补齐 macOS 布局入口，不涉及 iOS 工程。
+- 未读取、迁移或打包本机 API Key、Token、Credential Manager、WebView、用户图片、PSD、历史、任务或日志；本次收口验证未调用真实或付费 API。此前用户明确授权的 17 个 provider 模型单图测试仅保留脱敏结果记录，见上方真实 provider 验收断点。
 
-## 下一入口
+## 后续入口
 
-基线门禁全部通过后，下一批从用户明确指定的 V2.0.5 功能或修复开始；每批先写 `docs/changes/` 记录，再实施和验证。
+- Android 对等升级：使用阶段升级记录第 5 节作为交接入口，在 Android 独立工作树中实施，不修改本 Windows 工作树的 Android 以外项目。
+- 真实 provider 的非付费、明确授权兼容验收与每槽权限差异验证。
+- `xhigh/max`、`complexity`、SVG/GIF、每槽独立模型选择、Image 2 原生 Alpha。
+- 正式 Portable、发布标签和 GitHub Release 必须等待用户另行授权。
+
+## 2026-11-09 Windows V2.0.5 收口批次
+
+- 目的：从功能实施前提交 `8aed2fa5a827bd940a9ceaac21e1c7a501659e20` 恢复未提交的 GPT Image 2.5 与透明 PNG 开发现场，重新执行完整离线门禁、安全检查和差异审核，并在全部通过后建立本地 Git 检查点。
+- 允许产生的本地状态：前端、Go 和 Worker 的已忽略构建缓存及 Windows 开发构建输出；不生成正式 Portable、源码 ZIP、标签或 Release。
+- 明确不触碰：V2.0.4 正式目录、远程 `main`、macOS/Android/Photoshop 项目、独立 Bridge 契约、本机凭据、WebView、用户图片、PSD、历史、任务和日志。
+- API 边界：本批只运行离线 Mock 与本地 fixture，不调用真实或付费 API。
+- 恢复点：分支 `codex/windows-v2.0.5-development`，批次开始时 HEAD 仍为 `8aed2fa5a827bd940a9ceaac21e1c7a501659e20`；现有未提交功能改动必须完整保留，不执行 reset、clean、squash 或历史改写。
+- 差异审阅发现并修复透明状态边界：模型目录缓存缺失或验证失效时立即从 `transparent` 回退 `standard`，不再只在提交时拦截；新增对应回归测试。
+- 重新验证：版本同步、`git diff --check`、Desktop/CLI Go test 与 vet、TypeScript、Node `770 passed / 0 failed / 1 skipped`、UI `138 passed`、lint `0 errors / 55 existing warnings`、Worker `5/5`、Windows build、Fast 与 Batch 检查均通过。
+- 安全复核：扫描 106 个变更/新增文件，随机长密钥模式 0 命中；未读取本机凭据文件。本批未发起真实或付费 API 调用。
+- 浏览器只读复核：左侧“模式”卡片中的“普通图像 / 透明 PNG”按钮完整可见；未点击生成、模型拉取或凭据控件。
+- 详细记录：`docs/changes/2026-11-09-windows-v2.0.5-stabilization-checkpoint.md`。

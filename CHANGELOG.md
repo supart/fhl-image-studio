@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## 桌面版 V2.0.5 GPT Image 2.5 适配 - 2026-11-06
+
+- 2026-11-09 稳定化检查点：当工作区仍保存透明模式但当前模型目录缓存缺失或验证失效时，现在会立即回退普通图像并说明原因，避免按钮状态与任务快照不一致；完整离线门禁再次通过，详见 `docs/changes/2026-11-09-windows-v2.0.5-stabilization-checkpoint.md`。
+- 新增 V2.0.4 → V2.0.5 阶段升级总记录和 GitHub 项目介绍草稿，明确当前桌面成果、验证门禁、发布边界及 Android 对等升级交接范围。
+- 桌面主创作参数区新增统一“输出背景”分段按钮，Windows、macOS 和浏览器桌面布局均可直接切换“普通图像 / 透明 PNG”；不可用时仍保留灰色禁用入口并显示原因，高级参数区与主区共用同一状态，透明模式始终锁定 PNG。
+- 按参考设计将按钮放入左侧“模式”卡片，固定排列为“输出背景”→“普通图像/透明 PNG”→“文生图/图生图”；创作参数展开区移除重复入口。
+- FHL Images 配置新增独立“生图模型”目录与“拉取生图模型”按钮：使用当前活动 Images 槽位的 Key 和 Base URL 请求 `/v1/models`，独立于文本模型拉取；只展示 provider 实际返回并通过图像生成能力过滤的完整模型 ID，不回退到文本 Key、其他槽位或其他 provider。
+- 精确支持 `gpt-image-2.5-flare`、`gpt-image-2.5-sunburst` 和兼容模型 `gpt-image-2`；明确屏蔽不可直接调用的模糊 ID `gpt-image-2.5`。刷新失败保留上一次成功目录，已选模型从新目录消失时保留迁移证据但禁止继续调用，不静默切换模型、provider 或 API 形态。
+- V2.0.4 profile 升级后必须先成功拉取目录并明确选择生图模型；模型目录只持久化规范化 Base URL、模型能力、中文说明和拉取时间，不保存 Key、Token 或 provider 原始响应。Images Key、Base URL、活动 provider 或模型变化都会使验证失效。
+- 生图参数新增“普通图像 / 透明 PNG”：透明模式只对已验证的 `gpt-image-2.5-flare` 与 `gpt-image-2.5-sunburst` 开放，并强制 PNG；请求固定模型、provider、API 形态和背景模式，普通模式保持 V2.0.4 payload，`gpt-image-2` 继续使用原有绿幕透明流程。
+- Images generation/edit 与 Responses `image_generation` 工具分别发送对应的透明背景字段；透明提示只在实际请求中追加一次，不改写用户输入。多图 Images edit 继续按顺序重复 multipart `image` 字段，局部重绘与贴回关系不变。
+- 最终透明 PNG 在写入成功历史前校验真实 Alpha；RGB、全不透明、全透明、假棋盘格和损坏 PNG 均以 `invalid_transparent_output` 失败，不把流式预览当作最终结果。
+- CLI 新增 `--background-mode standard|transparent` 与对应环境变量，并校验 GUI 同步的模型、验证时间和目录 Base URL；状态 JSON 增加验证时间和背景模式，结果 JSON 增加 Alpha 与稳定错误字段，保留既有字段兼容旧调用方。
+- 详细设计、测试范围与边界见 `docs/changes/2026-11-06-windows-v2.0.5-gpt-image-2.5.md`。本批只使用离线 Mock 验证，不调用真实或付费 API，也不生成正式 Portable。
+
 ## 桌面版 V2.0.5 开发基线 - 2026-11-06
 
 - 从 V2.0.4 正式发布分支的发布结果提交 `f429b31a` 建立独立开发 worktree 和 `codex/windows-v2.0.5-development` 分支；本批不修改正式 Release、远程 `main` 或其他平台项目。

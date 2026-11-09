@@ -16,7 +16,7 @@ func TestDesktopAPIBindingSurface(t *testing.T) {
 		"ChooseBatchOutputDir", "ChooseOutputDir", "ClearLocalCredentialFiles", "ClearPSBridgeProfile", "CompletePSBridgeRemoteJob", "CropImage",
 		"DeleteStoredAPIKey", "Edit", "ExportHistoryToFile", "FailPSBridgeRemoteJob", "FlipImage", "Generate", "GetAutomationStatus", "GetOutputDir",
 		"GetStoredAPIKey", "ImportHistoryFromFile", "ImportImageFromB64", "ImportImagePath",
-		"ListBatchInputImages", "OpenExternalURL", "OpenFile", "OpenImageDialog", "OpenImagesDialog",
+		"ListBatchInputImages", "ListImageModels", "OpenExternalURL", "OpenFile", "OpenImageDialog", "OpenImagesDialog",
 		"OpenMaterialSyncDir", "OpenOutputDir", "OptimizePrompt", "PasteLocalEdit", "ProbeUpstream", "ReadImageAsBase64",
 		"ReadImageMetadata", "ReadTextFile", "RegisterImportedImageAsset", "RegisterMediaAsset", "RemoveManagedImage", "ReversePrompt", "RotateImage",
 		"SaveImageAs", "SaveImagePathAs", "SaveImagePathToDir", "SaveImagePathToOutput", "SaveImageToDir", "SetOutputDir",

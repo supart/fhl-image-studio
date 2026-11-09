@@ -29,3 +29,10 @@ test("browser APIMart task proxy persists task ids from successful raw responses
   assert.match(browserJobProxySource, /extractAPIMartTaskIdFromText\(rawResultError \|\| rawPathError\) \|\| rawPathTaskId/);
   assert.match(browserJobProxySource, /apimartTaskId,/);
 });
+
+test("browser proxy freezes background mode into groups and CLI invocation", () => {
+  assert.match(browserJobProxySource, /imageBackgroundMode: payload\.imageBackgroundMode === "transparent" \? "transparent" : "standard"/);
+  assert.match(browserJobProxySource, /imageBackgroundMode: effectivePayload\.imageBackgroundMode/);
+  assert.match(browserJobProxySource, /"--background-mode", payload\.imageBackgroundMode === "transparent" \? "transparent" : "standard"/);
+  assert.match(browserJobProxySource, /IMAGE_STUDIO_BACKGROUND_MODE: payload\.imageBackgroundMode === "transparent" \? "transparent" : "standard"/);
+});

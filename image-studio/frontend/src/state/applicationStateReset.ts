@@ -43,6 +43,7 @@ const CONTENT_KEYS = [
   storageKey("gptcodex.workspaceSession.v1"),
   storageKey("gptcodex.starPrompted"),
   storageKey("gptcodex.quote.idx"),
+  storageKey("fhl.image-model-catalog.v1"),
 ] as const;
 
 const DEFAULT_SETTING_VALUES = [
@@ -102,6 +103,7 @@ export function createApplicationResetPatch(workspace: Workspace): Partial<Studi
     negativePrompt: "",
     size: DEFAULT_FHL_SIZE,
     quality: "medium",
+    imageBackgroundMode: "standard",
     ...APPLICATION_SETTINGS_DEFAULTS,
     seed: 0,
     noPromptRevision: true,

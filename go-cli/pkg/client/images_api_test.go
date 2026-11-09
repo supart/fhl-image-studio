@@ -320,6 +320,75 @@ func TestBuildEditsMultipartOmitsMaskWhenEmpty(t *testing.T) {
 	}
 }
 
+func TestTransparentImagesGenerationPayloadForcesPNG(t *testing.T) {
+	payload := buildImagesGenerationPayload(Options{
+		Prompt:         "transparent logo",
+		ImageModelID:   "gpt-image-2.5-flare",
+		OutputFormat:   "webp",
+		BackgroundMode: BackgroundModeTransparent,
+	})
+	if payload["background"] != "transparent" || payload["output_format"] != "png" {
+		t.Fatalf("transparent generation payload = %#v", payload)
+	}
+	if strings.Count(payload["prompt"].(string), TransparentPromptSuffix) != 1 {
+		t.Fatalf("transparent prompt = %q", payload["prompt"])
+	}
+	standard := buildImagesGenerationPayload(Options{Prompt: "standard", ImageModelID: "gpt-image-2"})
+	if _, exists := standard["background"]; exists {
+		t.Fatalf("standard payload must omit background: %#v", standard)
+	}
+}
+
+func TestTransparentEditsMultipartForcesPNGAndRepeatsImage(t *testing.T) {
+	dir := t.TempDir()
+	paths := []string{filepath.Join(dir, "one.png"), filepath.Join(dir, "two.png")}
+	for _, path := range paths {
+		if err := os.WriteFile(path, fakePNG, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	buf, contentType, err := buildEditsMultipartWithBackground(
+		paths, "", PromptForBackground("edit this", BackgroundModeTransparent),
+		"gpt-image-2.5-sunburst", "1024x1024", "high", "jpeg", BackgroundModeTransparent,
+		"", 0, RequestPolicyOpenAI, DefaultPartialImages, true,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, params, err := mime.ParseMediaType(contentType)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reader := multipart.NewReader(buf, params["boundary"])
+	fields := map[string][]string{}
+	for {
+		part, nextErr := reader.NextPart()
+		if nextErr == io.EOF {
+			break
+		}
+		if nextErr != nil {
+			t.Fatal(nextErr)
+		}
+		value, readErr := io.ReadAll(part)
+		if readErr != nil {
+			t.Fatal(readErr)
+		}
+		fields[part.FormName()] = append(fields[part.FormName()], string(value))
+	}
+	if len(fields["image"]) != 2 || len(fields["image[]"]) != 0 {
+		t.Fatalf("image fields = %#v", fields)
+	}
+	if got := fields["background"]; len(got) != 1 || got[0] != "transparent" {
+		t.Fatalf("background = %#v", got)
+	}
+	if got := fields["output_format"]; len(got) != 1 || got[0] != "png" {
+		t.Fatalf("output_format = %#v", got)
+	}
+	if got := fields["prompt"]; len(got) != 1 || strings.Count(got[0], TransparentPromptSuffix) != 1 {
+		t.Fatalf("prompt = %#v", got)
+	}
+}
+
 func TestBuildEditsMultipartNewAPICompatRepeatsImageField(t *testing.T) {
 	dir := t.TempDir()
 	mainPath := filepath.Join(dir, "main.webp")

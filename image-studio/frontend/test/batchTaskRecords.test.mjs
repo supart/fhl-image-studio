@@ -80,6 +80,24 @@ test("batch task records preserve API profile metadata", () => {
   assert.equal(updated[original.id].apiProfileName, "APIMart retry");
 });
 
+test("batch task records freeze image model and background mode snapshots", () => {
+  const original = createBatchTaskRecord({
+    workspaceId: "ws-image",
+    slotIndex: 0,
+    mode: "generate",
+    apiMode: "images",
+    prompt: "transparent icon",
+    size: "1024x1024",
+    quality: "medium",
+    outputFormat: "png",
+    imageBackgroundMode: "transparent",
+    imageModelID: "gpt-image-2.5-sunburst",
+  });
+
+  assert.equal(original.imageBackgroundMode, "transparent");
+  assert.equal(original.imageModelID, "gpt-image-2.5-sunburst");
+});
+
 test("batch task records keep an independent planar roundtrip after source compaction", () => {
   const roundtrip = {
     version: 1,

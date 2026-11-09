@@ -8,6 +8,8 @@ import {
   repairSizeForOpenAI,
   shouldSendExtendedImageParameters,
   shouldUseImagesNewAPICompat,
+  isTransparentImageRequest,
+  promptForImageRequest,
   supportsImagesResponseFormat,
 } from "../../../../../../shared/kernel/requestModel.js";
 import { normalizeBaseURL, normalizeImageModel } from "./common.ts";
@@ -31,12 +33,16 @@ export function buildImagesGenerationPayload(
   const repairedPayload = repairSizeForOpenAI({ size: rawSize });
   const body: Record<string, unknown> = {
     model: imageModel,
-    prompt: payload.prompt,
+    prompt: promptForImageRequest(payload.prompt, payload),
     n: 1,
     size: repairedPayload?.size || rawSize,
     quality: payload.quality || "auto",
     output_format: payload.outputFormat || "png",
   };
+  if (isTransparentImageRequest(payload)) {
+    body.background = "transparent";
+    body.output_format = "png";
+  }
   const useNewAPICompat = shouldUseImagesNewAPICompat(payload);
   if (useNewAPICompat || supportsImagesResponseFormat(imageModel, "generate")) {
     body.response_format = "b64_json";
@@ -85,12 +91,16 @@ export async function buildImagesRequestBody(
       const ext = imageExtensionForMimeType(maskMime);
       form.append("mask", new Blob([Uint8Array.from(atob(request.payload.maskB64), (ch) => ch.charCodeAt(0))], { type: maskMime }), `mask.${ext}`);
     }
-    form.append("prompt", request.payload.prompt);
+    form.append("prompt", promptForImageRequest(request.payload.prompt, request.payload));
     form.append("model", imageModel);
     form.append("n", "1");
     form.append("size", size);
     form.append("quality", quality);
     form.append("output_format", outputFormat);
+    if (isTransparentImageRequest(request.payload)) {
+      form.set("background", "transparent");
+      form.set("output_format", "png");
+    }
     if (useNewAPICompat || supportsImagesResponseFormat(imageModel, mode)) {
       form.append("response_format", "b64_json");
     }

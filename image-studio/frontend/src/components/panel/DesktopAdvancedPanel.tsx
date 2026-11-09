@@ -1,4 +1,4 @@
-import type { OutputFormatValue } from "../../types/domain";
+import type { ImageBackgroundMode, OutputFormatValue } from "../../types/domain";
 import { usePlatform } from "../../platform/context";
 import {
   AdvancedCard,
@@ -12,6 +12,7 @@ export function DesktopAdvancedPanel({
   advancedOpen,
   negativePrompt,
   outputFormat,
+  imageBackgroundMode,
   seed,
   setAdvancedOpen,
   setField,
@@ -19,11 +20,13 @@ export function DesktopAdvancedPanel({
   advancedOpen: boolean;
   negativePrompt: string;
   outputFormat: OutputFormatValue;
+  imageBackgroundMode: ImageBackgroundMode;
   seed: number;
   setAdvancedOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setField: (key: string, value: any) => void;
 }) {
   const { usesFluentUI } = usePlatform();
+  const transparentActive = imageBackgroundMode === "transparent";
 
   return (
     <section>
@@ -48,11 +51,19 @@ export function DesktopAdvancedPanel({
           <AdvancedCard title="输出格式">
             <AdvancedOutputFormatField
               outputFormat={outputFormat}
-              onChange={(value) => setField("outputFormat", value)}
+              onChange={(value) => {
+                if (!transparentActive) setField("outputFormat", value);
+              }}
               Seg={Seg}
               SegItem={SegItem}
             />
           </AdvancedCard>
+
+          {transparentActive ? (
+            <p className="-mt-1 text-[10px] leading-4 text-amber-700 dark:text-amber-300">
+              透明模式已锁定 PNG；切回普通图像后可再手动更改格式。
+            </p>
+          ) : null}
 
           <AdvancedCard title="随机种子">
             <AdvancedSeedField

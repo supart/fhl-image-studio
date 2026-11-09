@@ -10,7 +10,7 @@
 2. BASE_URL:你自己的 OpenAI 兼容中转站地址。
 3. API Key。
 4. 文本模型 ID：普通 Responses Profile 的文本能力使用；FHL 专用文本区单独选择文本模型。
-5. 图像模型 ID:两种 API 形态都会用到，默认 `gpt-image-2`。
+5. 图像模型 ID:两种 API 形态都会用到，默认兼容模型为 `gpt-image-2`。FHL Images 的生图模型应在配置区通过目录按钮选择，不要把 `gpt-image-2.5` 当作可调用模型。
 6. 测试连接:保存前建议先点一次。
 
 本应用不内置任何默认上游，也不会向除你配置的 BASE_URL 以外的生成服务发请求。
@@ -37,6 +37,10 @@ RH 的 API Key 真源在 8117 桥接模块里，不走桌面版常规 keyring。
 - 文本 Key 只保存到系统安全存储；界面只保存是否配置、脱敏提示和测试状态，不回填明文。
 - `保存并测试文本 API` 只测试文本响应，不触发生图，也不测试 Images 池。
 - Images 区固定显示 10 个独立 Key 槽，`保存并测试 Images 池` 只验证生图 Key。
+- 文本模型和生图模型是两个独立目录。点击“拉取文本模型”只使用 FHL 文本 API 凭据；点击“拉取生图模型”只使用当前活动 Images 槽位的凭据和 Base URL 请求 `/v1/models`。两者不会互相回退或复用 Key。
+- 生图目录会清洗空值、控制字符、超长 ID 和精确重复项，并只保留供应商确认的三个精确 ID：`gpt-image-2`、`gpt-image-2.5-flare`、`gpt-image-2.5-sunburst`。这些 ID 还必须实际出现在当前 provider 的 `/v1/models` 返回中；其他文本、嵌入、语音、审核或图像模型不会进入下拉框，`gpt-image-2.5` 永远不会进入可选项。
+- 首次升级到 V2.0.5 后，旧 profile 因没有目录验证时间而不能提交 FHL 生图。请先成功拉取目录，再明确选择一个模型。目录只保存规范化 Base URL、模型能力、中文说明和拉取时间，不保存 Key、Token 或原始响应。Key、Base URL、provider 或模型变化后需重新拉取。
+- 刷新失败会保留上一次成功目录；如果已选模型不再出现在新目录中，软件保留旧值作为迁移证据但不放进下拉选项，也不允许调用。失败不会静默换模型或 provider。
 - 每 API 并发可设为 `1–5/API`；总容量是所有已启用 Key 的有效容量之和。例如 10 个 Key 选择 `4/API` 时总上限为 40。
 - 普通单图生成固定使用第一个已启用 FHL Images API；批量任务按 API1→API10 轮询，并为每张图保存独立任务 ID、API 来源和结果。
 
@@ -109,6 +113,16 @@ RH 的 API Key 真源在 8117 桥接模块里，不走桌面版常规 keyring。
 4. 根据需要设置 seed 或 negative prompt。
 5. 点击「生成」，或使用 `Cmd+Enter` / `Ctrl+Enter`。
 
+### 选择普通图像或透明 PNG
+
+在 Windows、macOS 或浏览器桌面的生图主参数区选择“普通图像”或“透明 PNG”：
+
+- 普通图像保持 V2.0.4 请求字段，不发送 `background`；输出格式仍可按需选择 PNG、JPEG 或 WebP。
+- 透明 PNG 只对已验证的 `gpt-image-2.5-flare` 和 `gpt-image-2.5-sunburst` 开放。切换后输出格式锁定为 PNG，并要求最终结果含真实 Alpha；应用会在保存前拒绝 RGB、全不透明、全透明或绘制棋盘格的结果。
+- 透明模式不会改写你输入的 prompt，只在实际 Images/Responses 请求中追加一次固定透明背景指令。切换到不支持的模型、APIMart、RunningHub、Android 或 Photoshop Bridge 时会明确回到普通图像，不会偷偷换模型。
+- 任务入队时会冻结模型、provider、API 形态、背景模式和 PNG 设置；重试沿用这份快照。
+- 未完成生图模型验证、当前模型不支持透明输出或使用非 FHL Images/Responses provider 时，“透明 PNG”会保留在原位置但显示为灰色禁用，并在控件下方说明原因。
+
 图生图:
 
 1. 拖入本地图片、粘贴剪贴板图片，或点击添加图片。
@@ -118,6 +132,8 @@ RH 的 API Key 真源在 8117 桥接模块里，不走桌面版常规 keyring。
 5. 点击「生成」。
 
 生成成功后，toast 会提供查看详情入口；详情抽屉里可以查看图片预览、全部参数、原始 prompt、优化后 prompt、保存路径与 raw 响应路径。
+
+透明结果若校验失败，会显示 `invalid_transparent_output`，不会写入成功历史；可查看脱敏诊断路径，但不会在界面或日志中显示 API Key、Bearer Token 或本机配置内容。
 
 ## 360 工作台
 
@@ -147,6 +163,7 @@ RH 的 API Key 真源在 8117 桥接模块里，不走桌面版常规 keyring。
 
 - Portable 桌面 GUI 默认把图片保存到包内 `output\images`，原始响应保存到 `output\log`。
 - Portable CLI/Codex 默认输出到包内 `output`；源码工作流可通过 `IMAGE_STUDIO_PUBLIC_ROOT` 显式指定同样的数据根目录。
+- CLI 可用 `--background-mode standard|transparent`（或 `IMAGE_STUDIO_BACKGROUND_MODE`）同步工作区背景模式。CLI 只接受 GUI 已验证且目录 Base URL、验证时间一致的生图模型；`--image-model` 不一致时直接拒绝，不负责发现、替换或切换模型。`--status --json` 会返回 `validatedAt` 和 `backgroundMode`，生成结果保留旧字段并增加 `alpha`、`errorCode`、`errorMessage`。
 - 历史元数据保存在 WebView 的 IndexedDB；V2.0.3 不再自动删除超过 120 条的旧历史，并按 48 条分页读取。
 - 批量网格和历史相册使用缩略图及虚拟滚动，双击大图、编辑、复制或导出时才读取原图。
 - 历史可以导出为 JSON，也可以重新导入。

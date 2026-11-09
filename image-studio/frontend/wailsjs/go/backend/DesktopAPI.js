@@ -94,6 +94,10 @@ export function ListBatchInputImages(arg1) {
   return window['go']['backend']['DesktopAPI']['ListBatchInputImages'](arg1);
 }
 
+export function ListImageModels(arg1) {
+  return window['go']['backend']['DesktopAPI']['ListImageModels'](arg1);
+}
+
 export function OpenExternalURL(arg1) {
   return window['go']['backend']['DesktopAPI']['OpenExternalURL'](arg1);
 }

@@ -20,7 +20,7 @@ import {
   normalizeFHLImagesPoolKeyHint,
 } from "../../lib/profiles";
 import { usePlatform } from "../../platform/context";
-import { DeleteStoredAPIKey, GetStoredAPIKey, SetStoredAPIKey } from "../../platform/runtime/host";
+import { DeleteStoredAPIKey, GetStoredAPIKey } from "../../platform/runtime/host";
 import { useStudioStore } from "../../state/studioStore";
 import type { UpstreamProfile } from "../../types/domain";
 import {
@@ -357,7 +357,7 @@ export function FHLImagesPoolConfig({
               requestPolicy: "openai" as const,
               baseURL: FHL_BASE_URL,
               textModelID: "",
-              imageModelID: FHL_IMAGE_MODEL_ID,
+              imageModelID: currentSlots.find((slotProfile) => !!slotProfile?.imageModelID)?.imageModelID || FHL_IMAGE_MODEL_ID,
               concurrencyLimit: FHL_IMAGES_POOL_SLOT_CONCURRENCY_LIMIT,
               continuousPoolEnabled: drafts[index].continuousPoolEnabled,
               imagesNewAPICompat: true,
@@ -365,7 +365,6 @@ export function FHLImagesPoolConfig({
               fhlImagesPoolKeyHint: normalizeFHLImagesPoolKeyHint(apiKey),
             };
             if (profile) {
-              await SetStoredAPIKey(keyringUserFor(profile.id), apiKey);
               const updated = await updateProfile(profile.id, { ...profilePatch, apiKey });
               if (!updated) throw new Error("profile missing");
               return profile.id;
@@ -373,7 +372,6 @@ export function FHLImagesPoolConfig({
 
             const profileId = await createProfile({ ...profilePatch, setActive: false });
             try {
-              await SetStoredAPIKey(keyringUserFor(profileId), apiKey);
               const updated = await updateProfile(profileId, { ...profilePatch, apiKey });
               if (!updated) throw new Error("profile missing");
               return profileId;
@@ -684,7 +682,7 @@ export function FHLImagesPoolConfig({
       </label>
 
       <div className="flex items-start gap-2 text-[11px] leading-5 text-zinc-500 dark:text-zinc-400">
-        <span>共享设置：{FHL_BASE_URL} · {FHL_IMAGE_MODEL_ID} · OpenAI 标准兼容。</span>
+        <span>共享设置：{FHL_BASE_URL} · {mappedProfiles.find((profile) => !!profile)?.imageModelID || FHL_IMAGE_MODEL_ID} · OpenAI 标准兼容。</span>
       </div>
 
       {errorMessage ? (

@@ -66,5 +66,6 @@ export {
   GetStoredAPIKey,
   SetOutputDir,
   SetStoredAPIKey,
+  listImageModelsFromUpstream,
   probeCurrentUpstream,
 } from "./hostCredentials.ts";

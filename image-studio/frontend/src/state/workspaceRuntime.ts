@@ -93,6 +93,10 @@ export function normalizeEditSourceMode(value: unknown): EditSourceMode {
   return value === "batch" ? "batch" : "manual";
 }
 
+export function normalizeImageBackgroundMode(value: unknown): "standard" | "transparent" {
+  return value === "transparent" ? "transparent" : "standard";
+}
+
 export function defaultBatchProcessConfig(): BatchProcessConfig {
   return {
     inputDir: "",
@@ -182,6 +186,7 @@ export function patchWorkspaceRuntime(workspaces: Workspace[], workspaceId: stri
     if (patch.size !== undefined) next.size = patch.size;
     if (patch.quality !== undefined) next.quality = patch.quality;
     if (patch.outputFormat !== undefined) next.outputFormat = patch.outputFormat;
+    if (patch.imageBackgroundMode !== undefined) next.imageBackgroundMode = normalizeImageBackgroundMode(patch.imageBackgroundMode);
     if (patch.seed !== undefined) next.seed = patch.seed;
     if (patch.batchCount !== undefined) next.batchCount = patch.batchCount;
     if (patch.continuousGenerateTest !== undefined) next.continuousGenerateTest = patch.continuousGenerateTest;

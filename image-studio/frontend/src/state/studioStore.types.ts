@@ -18,6 +18,7 @@ import type {
   MaterialRef,
   Mode,
   OutputFormatValue,
+  ImageBackgroundMode,
   PanoramaPastebackAlignment,
   Preset,
   ProgressInfo,
@@ -153,6 +154,7 @@ export interface StudioState {
   size: SizeValue;
   quality: QualityValue;
   outputFormat: OutputFormatValue;
+  imageBackgroundMode: ImageBackgroundMode;
   seed: number;
   kernelRuntimeMode: KernelRuntimeMode;
   baseURL: string;
@@ -259,6 +261,7 @@ export interface StudioState {
     requestPolicy?: RequestPolicy;
     textModelID?: string;
     imageModelID?: string;
+    imageModelValidatedAt?: number;
     concurrencyLimit?: number;
     continuousPoolEnabled?: boolean;
     fhlImagesPoolSlot?: number;

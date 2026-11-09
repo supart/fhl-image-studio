@@ -57,6 +57,9 @@ test("assigned pool tasks use non-sensitive snapshots and multi-reference transi
   assert.match(storeSource, /apiMode: taskAPIMode/);
   assert.match(storeSource, /imagesNewAPICompat: taskAPIMode === "images" && profile\.imagesNewAPICompat === true/);
   assert.match(storeSource, /textModelID: taskAPIMode === "responses" \? FHL_TEXT_MODEL_ID : profile\.textModelID/);
+  assert.match(storeSource, /imageModelID: task\.imageModelID \|\| profile\.imageModelID/);
+  assert.match(storeSource, /imageModelID: s\.imageModelID/);
+  assert.match(storeSource, /imageBackgroundMode: task\.imageBackgroundMode/);
   assert.match(storeSource, /if \(queuedTask\.continuousPoolTask\) \{[\s\S]+requestContinuousPoolPump/);
   assert.match(storeSource, /function nextFHLPoolProfileForMultiReferenceRetry/);
   assert.match(storeSource, /\(task\.sourceImagePaths\?\.length \?\? 0\) < 2/);

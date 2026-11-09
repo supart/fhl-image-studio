@@ -4,6 +4,7 @@ import {
   FHL_IMAGE_MODEL_ID,
   FHL_TEXT_MODEL_ID,
 } from "./profiles.ts";
+import type { ImageBackgroundMode } from "../types/domain";
 import { ProviderPolicy } from "./providerPolicy.ts";
 import { STORAGE_NAMESPACE } from "./storageNamespace.ts";
 import { hasServiceMethod, invokeService } from "../platform/runtime/hostBindings.ts";
@@ -24,6 +25,9 @@ export type CLIConfigSyncInput = {
   quality?: QualityValue | string;
   size?: SizeValue | string;
   partialImages?: number;
+  backgroundMode?: ImageBackgroundMode;
+  validatedAt?: string;
+  catalogBaseURL?: string;
 };
 
 function isLocalPreviewHost(): boolean {
@@ -48,6 +52,9 @@ export async function syncCLIConfig(input: CLIConfigSyncInput = {}): Promise<boo
     quality: input.quality || "medium",
     size: input.size || "1024x1024",
     partialImages: input.partialImages ?? 1,
+    backgroundMode: input.backgroundMode === "transparent" ? "transparent" : "standard",
+    validatedAt: input.validatedAt || "",
+    catalogBaseURL: input.catalogBaseURL || "",
   };
   if (hasServiceMethod("SyncCLIConfig")) {
     await invokeService(

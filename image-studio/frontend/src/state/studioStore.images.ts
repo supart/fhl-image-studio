@@ -645,6 +645,7 @@ export function createImageActions(store: StateAdapter) {
       if (item.negativePrompt !== undefined) patch.negativePrompt = item.negativePrompt;
       if (item.styleTag !== undefined) patch.styleTag = item.styleTag;
       if (item.outputFormat) patch.outputFormat = item.outputFormat;
+      if (item.imageBackgroundMode) patch.imageBackgroundMode = item.imageBackgroundMode;
       const workspacePatch: WorkspacePatch = {
         prompt: patch.prompt,
         mode: patch.mode,
@@ -655,6 +656,7 @@ export function createImageActions(store: StateAdapter) {
         ...(patch.negativePrompt !== undefined ? { negativePrompt: patch.negativePrompt } : {}),
         ...(patch.styleTag !== undefined ? { styleTag: patch.styleTag } : {}),
         ...(patch.outputFormat !== undefined ? { outputFormat: patch.outputFormat } : {}),
+        ...(patch.imageBackgroundMode !== undefined ? { imageBackgroundMode: patch.imageBackgroundMode } : {}),
         ...(patch.seed !== undefined ? { seed: patch.seed } : {}),
       };
       store.setState((state) => scopedWorkspacePatch(state, workspaceId, workspacePatch, patch));
@@ -785,6 +787,8 @@ export function createImageActions(store: StateAdapter) {
           mode: "edit",
           size: "1024x1024",
           quality: "medium",
+          outputFormat: "png",
+          imageBackgroundMode: store.getState().imageBackgroundMode,
           createdAt: Date.now(),
           savedPath: result.path,
           width: importedWidth,

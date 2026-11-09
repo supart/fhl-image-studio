@@ -6,11 +6,51 @@ import {
   buildPromptReversePayload,
   buildResponsesPayload,
   describeProblem,
+  isGPTImage2Model,
+  isGPTImage25Model,
   isRetryableRaw,
   normalizeOpenAIImageSize,
   normalizePartialImages,
   repairSizeForOpenAI,
+  supportsExactImageSize,
+  supportsLegacyMultiReference,
+  supportsNativeTransparency,
 } from "../../../shared/kernel/requestModel.js";
+
+test("GPT Image capabilities use exact model IDs", () => {
+  assert.equal(isGPTImage2Model("gpt-image-2"), true);
+  assert.equal(isGPTImage25Model("gpt-image-2.5-flare"), true);
+  assert.equal(isGPTImage25Model("gpt-image-2.5-sunburst"), true);
+  assert.equal(supportsNativeTransparency("gpt-image-2.5-flare"), true);
+  assert.equal(supportsExactImageSize("gpt-image-2.5-sunburst"), true);
+  assert.equal(supportsLegacyMultiReference("gpt-image-2"), true);
+  for (const ambiguous of ["gpt-image-2.5", "gpt-image-2.5-custom", "gpt-image-20"]) {
+    assert.equal(isGPTImage2Model(ambiguous), false);
+    assert.equal(isGPTImage25Model(ambiguous), false);
+    assert.equal(supportsNativeTransparency(ambiguous), false);
+    assert.equal(supportsExactImageSize(ambiguous), false);
+    assert.equal(supportsLegacyMultiReference(ambiguous), false);
+  }
+});
+
+test("transparent prompt appends once without rewriting user whitespace", () => {
+  const original = "  keep this spacing  ";
+  const payload = buildResponsesPayload({
+    prompt: original,
+    size: "1024x1024",
+    quality: "high",
+    outputFormat: "jpeg",
+    imageBackgroundMode: "transparent",
+    imageModelID: "gpt-image-2.5-flare",
+    textModelID: "gpt-5.6-sol",
+    requestPolicy: "openai",
+  }, []);
+  const text = payload.input[0].content[0].text;
+  assert.ok(text.startsWith(original));
+  assert.equal(text.match(/Output on a fully transparent background/g)?.length, 1);
+  assert.equal(payload.tools[0].output_format, "png");
+  assert.equal(payload.tools[0].background, "transparent");
+});
 
 test("Responses payload defaults partial_images to streaming preview count", () => {
   const payload = buildResponsesPayload({

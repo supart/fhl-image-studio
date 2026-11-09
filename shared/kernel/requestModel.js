@@ -3,6 +3,7 @@ export const DEFAULT_IMAGE_MODEL = "gpt-image-2";
 export const DEFAULT_SIZE = "1024x1024";
 export const DEFAULT_QUALITY = "auto";
 export const DEFAULT_OUTPUT_FORMAT = "png";
+export const TRANSPARENT_IMAGE_PROMPT_SUFFIX = "Output on a fully transparent background with real alpha transparency and clean edges. Do not add a solid backdrop, drawn checkerboard, scenery, or watermark.";
 export const DEFAULT_REQUEST_POLICY = "openai";
 export const DEFAULT_PARTIAL_IMAGES = 1;
 export const MAX_ATTEMPTS = 3;
@@ -50,6 +51,42 @@ export function normalizeImageModel(modelID) {
 
 export function normalizePromptText(prompt) {
   return String(prompt || "").trim();
+}
+
+export function isGPTImage2Model(modelID) {
+  return normalizeImageModel(modelID).toLowerCase() === "gpt-image-2";
+}
+
+export function isGPTImage25Model(modelID) {
+  const normalized = normalizeImageModel(modelID).toLowerCase();
+  return normalized === "gpt-image-2.5-flare" || normalized === "gpt-image-2.5-sunburst";
+}
+
+export function supportsNativeTransparency(modelID) {
+  return isGPTImage25Model(modelID);
+}
+
+export function supportsExactImageSize(modelID) {
+  return isGPTImage2Model(modelID) || isGPTImage25Model(modelID);
+}
+
+export function supportsLegacyMultiReference(modelID) {
+  return isGPTImage2Model(modelID);
+}
+
+export function normalizeImageBackgroundMode(value) {
+  return value === "transparent" ? "transparent" : "standard";
+}
+
+export function isTransparentImageRequest(payload) {
+  return normalizeImageBackgroundMode(payload?.imageBackgroundMode) === "transparent";
+}
+
+export function promptForImageRequest(prompt, payload = {}) {
+  const original = String(prompt || "");
+  if (!isTransparentImageRequest(payload)) return normalizePromptText(original);
+  if (!original.trim() || original.includes(TRANSPARENT_IMAGE_PROMPT_SUFFIX)) return original;
+  return `${original}\n\n${TRANSPARENT_IMAGE_PROMPT_SUFFIX}`;
 }
 
 export function normalizeNegativePrompt(negativePrompt) {
@@ -257,7 +294,7 @@ export function dataURLFromBase64Image(b64, mimeType = "image/png") {
 }
 
 export function buildResponsesInputContent(prompt, sourceDataURLs) {
-  const content = [{ type: "input_text", text: normalizePromptText(prompt) }];
+  const content = [{ type: "input_text", text: String(prompt || "") }];
   for (const dataURL of sourceDataURLs) {
     content.push({ type: "input_image", image_url: dataURL });
   }
@@ -287,6 +324,10 @@ export function buildResponsesImageTool(payload, sourceDataURLs, options = {}) {
       ? 0
       : normalizePartialImages(payload.partialImages),
   };
+  if (isTransparentImageRequest(payload)) {
+    tool.background = "transparent";
+    tool.output_format = "png";
+  }
   if (compatExtensions && payload.seed) tool.seed = payload.seed;
   if (compatExtensions && negativePrompt) tool.negative_prompt = negativePrompt;
 
@@ -303,7 +344,7 @@ export function shouldDisablePartialImagesForFHLExactResponses(payload, size) {
   const apiMode = String(payload?.apiMode || "responses").trim();
   if (apiMode && apiMode !== "responses") return false;
   if (normalizeBaseURL(payload?.baseURL) !== FHL_BASE_URL) return false;
-  if (!normalizeImageModel(payload?.imageModelID).toLowerCase().startsWith("gpt-image-2")) return false;
+  if (!supportsExactImageSize(payload?.imageModelID)) return false;
   const normalizedSize = String(size || payload?.size || "").trim().toLowerCase();
   return normalizedSize !== "" && normalizedSize !== "auto" && parseSizeValue(normalizedSize) !== null;
 }
@@ -312,9 +353,10 @@ export function buildResponsesPayload(payload, sourceDataURLs, options = {}) {
   const tool = {
     ...buildResponsesImageTool(payload, sourceDataURLs, options),
   };
-  const prompt = fhlExactResponsesAspectPromptSuffix(payload, tool.size)
-    ? `${normalizePromptText(payload.prompt)}\n\n${fhlExactResponsesAspectPromptSuffix(payload, tool.size)}`
-    : payload.prompt;
+  let prompt = promptForImageRequest(payload.prompt, payload);
+  if (fhlExactResponsesAspectPromptSuffix(payload, tool.size)) {
+    prompt = `${prompt}\n\n${fhlExactResponsesAspectPromptSuffix(payload, tool.size)}`;
+  }
   const content = buildResponsesInputContent(prompt, sourceDataURLs);
 
   const request = {

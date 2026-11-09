@@ -477,6 +477,7 @@ export class BrowserJobManager {
             ? group.apiMode
             : "responses",
           fhlImagesPoolSlot: normalizeFHLImagesPoolSlot(group.fhlImagesPoolSlot),
+          imageBackgroundMode: group.imageBackgroundMode === "transparent" ? "transparent" : "standard",
           slots,
           slotIds: slots.map((slot) => slot.jobId),
           statusSummary: summarizeJobStatuses(slots),
@@ -504,6 +505,7 @@ export class BrowserJobManager {
     const effectivePayload: BrowserJobSubmitPayload = {
       ...payload,
       apiMode: effectiveAPIModeForJob(payload.mode, payload.apiMode),
+      imageBackgroundMode: payload.imageBackgroundMode === "transparent" ? "transparent" : "standard",
     };
     const now = Date.now();
     const groupId = genId("group");
@@ -537,6 +539,7 @@ export class BrowserJobManager {
       size: effectivePayload.size,
       quality: effectivePayload.quality,
       outputFormat: effectivePayload.outputFormat,
+      imageBackgroundMode: effectivePayload.imageBackgroundMode,
       negativePrompt: effectivePayload.negativePrompt,
       styleTag: effectivePayload.styleTag || "",
       seed: effectivePayload.seed || 0,
@@ -1011,6 +1014,7 @@ export class BrowserJobManager {
       "--size", payload.size,
       "--quality", payload.quality,
       "--output-format", payload.outputFormat,
+      "--background-mode", payload.imageBackgroundMode === "transparent" ? "transparent" : "standard",
       "--out-dir", this.outputDir,
       "--raw-dir", path.join(this.outputDir, "log"),
       "--input-dir", this.inputDir,
@@ -1058,6 +1062,7 @@ export class BrowserJobManager {
       env: {
         ...process.env,
         IMAGE_STUDIO_API_KEY: payload.apiKey,
+        IMAGE_STUDIO_BACKGROUND_MODE: payload.imageBackgroundMode === "transparent" ? "transparent" : "standard",
       },
       windowsHide: true,
       stdio: ["ignore", "pipe", "pipe"],

@@ -80,6 +80,7 @@ const expectedFacadeExports = [
   "detectHostKind",
   "getHostCapabilities",
   "getKernelRuntimeMode",
+  "listImageModelsFromUpstream",
   "probeCurrentUpstream",
   "registerEphemeralLog",
   "setKernelRuntimeMode",

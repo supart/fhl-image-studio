@@ -293,6 +293,11 @@ export function tryParseProfile(raw: unknown): UpstreamProfile | null {
   const baseURL = apiMode === "apimart" ? normalizeAPIMartBaseURL(rawBaseURL) : rawBaseURL;
   const textModelID = typeof o.textModelID === "string" ? o.textModelID : "";
   const imageModelID = typeof o.imageModelID === "string" ? o.imageModelID : "";
+  const imageModelValidatedAt = typeof o.imageModelValidatedAt === "number"
+    && Number.isFinite(o.imageModelValidatedAt)
+    && o.imageModelValidatedAt > 0
+    ? Math.floor(o.imageModelValidatedAt)
+    : undefined;
   const rawConcurrencyLimit = typeof o.concurrencyLimit === "number" && o.concurrencyLimit >= 0
     ? Math.floor(o.concurrencyLimit) : 0;
   const continuousPoolEnabled = apiMode === "images" && o.continuousPoolEnabled !== false;
@@ -309,7 +314,7 @@ export function tryParseProfile(raw: unknown): UpstreamProfile | null {
     ? FHL_IMAGES_POOL_SLOT_CONCURRENCY_LIMIT
     : rawConcurrencyLimit;
   if (!id || !name) return null;
-  return { id, name, apiMode, requestPolicy, baseURL, textModelID, imageModelID, concurrencyLimit, continuousPoolEnabled, fhlImagesPoolSlot, fhlImagesPoolKeyHint, imagesNewAPICompat, createdAt, lastUsedAt };
+  return { id, name, apiMode, requestPolicy, baseURL, textModelID, imageModelID, imageModelValidatedAt, concurrencyLimit, continuousPoolEnabled, fhlImagesPoolSlot, fhlImagesPoolKeyHint, imagesNewAPICompat, createdAt, lastUsedAt };
 }
 
 // 列表里挑当前 active —— activeProfileId 命中时用它,否则用最近使用过的,
@@ -366,6 +371,7 @@ export function duplicateProfile(p: UpstreamProfile): UpstreamProfile {
     name: `${p.name} · 副本`,
     fhlImagesPoolSlot: undefined,
     fhlImagesPoolKeyHint: undefined,
+    imageModelValidatedAt: undefined,
     createdAt: Date.now(),
     lastUsedAt: undefined,
   };

@@ -25,6 +25,9 @@ func TestSyncCLIConfigPortablePreservesExistingKey(t *testing.T) {
 		ImagesNewAPICompat: true,
 		Size:               "9:16@2K",
 		PartialImages:      9,
+		BackgroundMode:     "transparent",
+		ValidatedAt:        "2026-11-06T08:00:00Z",
+		CatalogBaseURL:     "https://www.fhl.mom/v1",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -43,6 +46,9 @@ func TestSyncCLIConfigPortablePreservesExistingKey(t *testing.T) {
 		"IMAGE_STUDIO_IMAGES_NEWAPI_COMPAT=1",
 		"IMAGE_STUDIO_SIZE=9:16@2k",
 		"IMAGE_STUDIO_PARTIAL_IMAGES=3",
+		"IMAGE_STUDIO_BACKGROUND_MODE=transparent",
+		"IMAGE_STUDIO_IMAGE_MODEL_VALIDATED_AT=2026-11-06T08:00:00Z",
+		"IMAGE_STUDIO_IMAGE_MODEL_CATALOG_BASE_URL=https://www.fhl.mom/v1",
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("CLI config missing %q:\n%s", want, text)

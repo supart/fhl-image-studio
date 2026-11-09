@@ -60,6 +60,7 @@ import {
   BatchTaskRecord,
   type EditSourceMode,
   HistoryItem,
+  ImageBackgroundMode,
   LocalEditLens,
   LocalEditSaveIntent,
   JobGroupSnapshot,
@@ -96,6 +97,10 @@ import {
 } from "../lib/security";
 import { normalizeAPIKeyInput, validateAPIKeyForHeader } from "../lib/apiKey";
 import { syncCLIConfigQuietly, type CLIConfigSyncInput } from "../lib/cliConfigSync";
+import {
+  imageModelIsValidated,
+  loadImageModelCatalog,
+} from "../lib/fhlImageModels";
 import {
   fetchRunningHubResultImage,
   recoverRunningHubTask,
@@ -581,6 +586,7 @@ function syntheticPanoramaResultItem(
     size: `${Math.max(1, Number(width || 0))}x${Math.max(1, Number(height || 0))}` as SizeValue,
     quality: source.quality,
     outputFormat: "png",
+    imageBackgroundMode: source.imageBackgroundMode,
     parentId: source.savedPath || source.parentId,
     createdAt: Date.now(),
     seed: source.seed,
@@ -659,6 +665,7 @@ function externalPanoramaPastebackItem(
     size: `${Math.max(1, Number(width || dimensions.w))}x${Math.max(1, Number(height || dimensions.h))}` as SizeValue,
     quality: anchor.quality || "medium",
     outputFormat: "png",
+    imageBackgroundMode: anchor.imageBackgroundMode,
     parentId: anchor.savedPath || anchor.parentId,
     createdAt: Date.now(),
     savedPath: imported.path,
@@ -756,6 +763,7 @@ function syntheticLocalPastebackResultItem(
     size: `${Math.max(1, Number(width || 0))}x${Math.max(1, Number(height || 0))}` as SizeValue,
     quality: source.quality,
     outputFormat: "png",
+    imageBackgroundMode: source.imageBackgroundMode,
     parentId: sourceItem.savedPath || source.parentId,
     createdAt: Date.now(),
     savedPath: imported.path,
@@ -819,6 +827,7 @@ function externalLocalPastebackItem(
     size: `${Math.max(1, width)}x${Math.max(1, height)}` as SizeValue,
     quality: anchor.quality || "medium",
     outputFormat: "png",
+    imageBackgroundMode: anchor.imageBackgroundMode,
     parentId: anchor.savedPath || anchor.parentId,
     createdAt: Date.now(),
     savedPath: imported.path,
@@ -891,6 +900,7 @@ function recoveredRunningHubHistoryItem(
     size: task.size,
     quality: task.quality,
     outputFormat: task.outputFormat,
+    imageBackgroundMode: task.imageBackgroundMode,
     parentId,
     createdAt,
     seed: task.seed,
@@ -942,6 +952,7 @@ function recoveredAPIMartHistoryItem(
     size: task.size,
     quality: task.quality,
     outputFormat: task.outputFormat,
+    imageBackgroundMode: task.imageBackgroundMode,
     parentId,
     createdAt: Date.now(),
     seed: task.seed,
@@ -1003,6 +1014,7 @@ async function autoPastePanoramaRoundtripResult(
       size: `${roundtrip.roundtripState.source_erp.width}x${roundtrip.roundtripState.source_erp.height}`,
       quality: item.quality,
       outputFormat: "png",
+      imageBackgroundMode: item.imageBackgroundMode,
       createdAt: item.createdAt,
       savedPath: roundtrip.sourcePath,
       width: roundtrip.roundtripState.source_erp.width,
@@ -1239,6 +1251,11 @@ function effectiveAPIModeForSubmit(
 function fhlImagesPoolProfiles(state: StudioState): UpstreamProfile[] {
   return mapFHLImagesProfilesToPoolSlots(state.profiles)
     .filter((profile): profile is UpstreamProfile => !!profile && isOfficialFHLImagesProfile(profile));
+}
+
+function isValidatedFHLImageProfile(profile: UpstreamProfile | null | undefined): boolean {
+  if (!profile || !isOfficialFHLProfile(profile)) return false;
+  return imageModelIsValidated(profile, loadImageModelCatalog(profile.baseURL));
 }
 
 function isFHLImagesPoolProfileId(state: StudioState, profileId?: string): boolean {
@@ -1980,6 +1997,9 @@ function browserRuntimePatchFromGroups(groups: JobGroupSnapshot[], continuousGen
 }
 
 function cliConfigFromState(state: StudioState, overrides: Partial<CLIConfigSyncInput> = {}): CLIConfigSyncInput {
+  const activeProfile = state.profiles.find((profile) => profile.id === state.activeProfileId);
+  const catalog = activeProfile ? loadImageModelCatalog(activeProfile.baseURL) : null;
+  const modelIsValidated = imageModelIsValidated(activeProfile, catalog);
   return {
     baseURL: state.baseURL,
     apiMode: state.apiMode,
@@ -1991,6 +2011,9 @@ function cliConfigFromState(state: StudioState, overrides: Partial<CLIConfigSync
     quality: state.quality,
     size: state.size,
     partialImages: 1,
+    backgroundMode: state.imageBackgroundMode,
+    validatedAt: modelIsValidated ? String(activeProfile?.imageModelValidatedAt) : "",
+    catalogBaseURL: modelIsValidated ? (catalog?.baseURL || "") : "",
     ...overrides,
   };
 }
@@ -2251,7 +2274,7 @@ function assignContinuousPoolProfile(
     requestPolicy: profile.requestPolicy,
     imagesNewAPICompat: taskAPIMode === "images" && profile.imagesNewAPICompat === true,
     textModelID: taskAPIMode === "responses" ? FHL_TEXT_MODEL_ID : profile.textModelID,
-    imageModelID: profile.imageModelID,
+    imageModelID: task.imageModelID || profile.imageModelID,
     queuedReason: "continuous_pool",
     updatedAt: Date.now(),
   };
@@ -2342,7 +2365,7 @@ function reserveContinuousPoolWave(): ReservedContinuousPoolWave | null {
       requestPolicy: profile.requestPolicy,
       imagesNewAPICompat: apiMode === "images" && profile.imagesNewAPICompat === true,
       textModelID: apiMode === "responses" ? FHL_TEXT_MODEL_ID : profile.textModelID,
-      imageModelID: profile.imageModelID,
+      imageModelID: task.imageModelID || profile.imageModelID,
       launchState: "submitting",
       launchAttempt: (task.launchAttempt ?? 0) + 1,
       launchStartedAt: now,
@@ -2535,6 +2558,7 @@ async function submitContinuousPoolWave(wave: ReservedContinuousPoolWave) {
       size: task.size,
       quality: task.quality,
       outputFormat: task.outputFormat,
+      imageBackgroundMode: task.imageBackgroundMode,
       seed: Number.isFinite(Number(task.seed)) ? Number(task.seed) : 0,
       negativePrompt: task.negativePrompt || "",
       styleTag: task.styleTag || "",
@@ -3027,6 +3051,8 @@ async function startContinuousQueuedTask(taskId: string): Promise<boolean> {
       size: task.size,
       quality: task.quality,
       outputFormat: task.outputFormat,
+      backgroundMode: task.imageBackgroundMode === "transparent" ? "transparent" : "standard",
+      imageBackgroundMode: task.imageBackgroundMode,
       imagePaths: task.sourceImagePaths ?? [],
       imagePath: "",
       maskB64: task.maskB64 || "",
@@ -3058,6 +3084,7 @@ async function startContinuousQueuedTask(taskId: string): Promise<boolean> {
         size: task.size,
         quality: task.quality,
         outputFormat: task.outputFormat,
+        imageBackgroundMode: task.imageBackgroundMode === "transparent" ? "transparent" : "standard",
         sources,
         currentImage: null,
         styleTag: task.styleTag || "",
@@ -3121,6 +3148,7 @@ async function startContinuousQueuedTask(taskId: string): Promise<boolean> {
       size: task.size,
       quality: task.quality,
       outputFormat: task.outputFormat,
+      imageBackgroundMode: task.imageBackgroundMode === "transparent" ? "transparent" : "standard",
       batchCount: 1,
       seed: Number.isFinite(Number(task.seed)) ? Number(task.seed) : 0,
       negativePrompt: task.negativePrompt || "",
@@ -3330,6 +3358,44 @@ async function submitCurrentRequest(
     get().pushToast(message, "warn", 4200);
     return;
   }
+
+  const imageModelValidationTargets = fhlPoolSubmit
+    ? enabledFHLPool
+    : activeProfileUsesFHLTransport && activeProfile
+      ? [activeProfile]
+      : [];
+  const invalidImageModelProfile: UpstreamProfile | undefined = imageModelValidationTargets.find((profile) => (
+    !isValidatedFHLImageProfile(profile)
+  )) as UpstreamProfile | undefined;
+  if (
+    (activeProfileUsesFHLTransport && imageModelValidationTargets.length === 0)
+    || invalidImageModelProfile
+  ) {
+    const label = invalidImageModelProfile?.name?.trim() || "当前 FHL Images 槽位";
+    const message = `${label} 的生图模型尚未验证。请在设置中激活该 Images 槽位，点击“拉取生图模型”并明确选择 provider 返回的精确模型 ID。`;
+    set({ errorMessage: message, errorRawPath: null });
+    get().pushToast(message, "warn", 6200);
+    return;
+  }
+
+  if (s.imageBackgroundMode === "transparent") {
+    const transparentSupported = imageModelValidationTargets.length > 0
+      && imageModelValidationTargets.every((profile) => {
+        const catalog = loadImageModelCatalog(profile.baseURL);
+        const entry = catalog?.models.find((model) => model.id === profile.imageModelID);
+        return imageModelIsValidated(profile, catalog) && entry?.supportsTransparency === true;
+      });
+    if (!transparentSupported || (effectiveAPIMode !== "images" && effectiveAPIMode !== "responses")) {
+      get().setField("imageBackgroundMode", "standard");
+      const message = "当前模型或 API 形态不支持透明 PNG，已切回普通图像。透明模式仅对已验证的 gpt-image-2.5-flare 和 gpt-image-2.5-sunburst 开放。";
+      set({ errorMessage: message, errorRawPath: null });
+      get().pushToast(message, "warn", 5600);
+      return;
+    }
+  }
+  const effectiveOutputFormat: OutputFormatValue = s.imageBackgroundMode === "transparent"
+    ? "png"
+    : s.outputFormat;
 
   if (batchProcessMode) {
     if (batchProcess.discoveredSources.length === 0) {
@@ -3590,7 +3656,9 @@ async function submitCurrentRequest(
     prompt: augmentedPrompt,
     size: resolvedSize,
     quality: s.quality,
-    outputFormat: s.outputFormat,
+    outputFormat: effectiveOutputFormat,
+    backgroundMode: s.imageBackgroundMode === "transparent" ? "transparent" : "standard",
+    imageBackgroundMode: s.imageBackgroundMode === "transparent" ? "transparent" : "standard",
     imagePaths: editSourcePaths,
     imagePath: "",
     maskB64: maskB64,
@@ -3651,11 +3719,12 @@ async function submitCurrentRequest(
           size: batchAutoSizes[index] ?? resolvedSize,
           autoAspectResolution: editAutoAspectEnabled ? batchProcess.autoAspectResolution || undefined : undefined,
           quality: s.quality,
-          outputFormat: s.outputFormat,
+          outputFormat: effectiveOutputFormat,
+          imageBackgroundMode: s.imageBackgroundMode === "transparent" ? "transparent" : "standard",
           requestPolicy: batchUsesFHLPool ? undefined : s.requestPolicy,
           imagesNewAPICompat: batchUsesFHLPool ? undefined : effectiveImagesNewAPICompat,
           textModelID: batchUsesFHLPool ? undefined : effectiveTextModelID,
-          imageModelID: batchUsesFHLPool ? undefined : s.imageModelID,
+          imageModelID: s.imageModelID,
           seed: s.seed ? s.seed + index : 0,
           negativePrompt: s.negativePrompt,
           styleTag: s.styleTag,
@@ -3686,11 +3755,12 @@ async function submitCurrentRequest(
           size: resolvedSize,
           autoAspectResolution: editAutoAspectEnabled ? batchProcess.autoAspectResolution : undefined,
           quality: s.quality,
-          outputFormat: s.outputFormat,
+          outputFormat: effectiveOutputFormat,
+          imageBackgroundMode: s.imageBackgroundMode === "transparent" ? "transparent" : "standard",
           requestPolicy: fhlPoolSubmit ? undefined : s.requestPolicy,
           imagesNewAPICompat: fhlPoolSubmit ? undefined : effectiveImagesNewAPICompat,
           textModelID: fhlPoolSubmit ? undefined : effectiveTextModelID,
-          imageModelID: fhlPoolSubmit ? undefined : s.imageModelID,
+          imageModelID: s.imageModelID,
           seed: s.seed ? s.seed + index : 0,
           negativePrompt: s.negativePrompt,
           styleTag: s.styleTag,
@@ -3774,7 +3844,8 @@ async function submitCurrentRequest(
         prompt: augmentedPrompt,
         size: resolvedSize,
         quality: s.quality,
-        outputFormat: s.outputFormat,
+        outputFormat: effectiveOutputFormat,
+        imageBackgroundMode: s.imageBackgroundMode === "transparent" ? "transparent" : "standard",
         batchCount,
         seed: s.seed,
         negativePrompt: s.negativePrompt,
@@ -3866,7 +3937,8 @@ async function submitCurrentRequest(
       batchIndex: batchSlotStart + i,
       size: s.size,
       quality: s.quality,
-      outputFormat: s.outputFormat,
+      outputFormat: effectiveOutputFormat,
+      imageBackgroundMode: submittedTasks[i].imageBackgroundMode === "transparent" ? "transparent" : "standard",
       sources: preparedSources,
       currentImage: s.currentImage,
       styleTag: s.styleTag,
@@ -3910,6 +3982,7 @@ async function buildHistoryItemFromBrowserSlot(
     size: sourceIdentity?.size ?? group.size,
     quality: group.quality,
     outputFormat: group.outputFormat,
+    imageBackgroundMode: group.imageBackgroundMode === "transparent" ? "transparent" : "standard",
     createdAt: slot.finishedAt ?? slot.updatedAt ?? group.createdAt,
     seed: seedBase > 0 ? seedBase + slot.batchIndex : undefined,
     negativePrompt: group.negativePrompt || undefined,
@@ -3968,6 +4041,7 @@ async function hydrateHistoryFromBrowserGroups(
         && previous.apiProfileId === nextItem.apiProfileId
         && previous.apiProfileName === nextItem.apiProfileName
         && previous.fhlImagesPoolSlot === nextItem.fhlImagesPoolSlot
+        && previous.imageBackgroundMode === nextItem.imageBackgroundMode
         && previous.width === nextItem.width
         && previous.height === nextItem.height
       ) {
@@ -4517,6 +4591,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   size: DEFAULT_FHL_SIZE,
   quality: "medium",
   ...APPLICATION_SETTINGS_DEFAULTS,
+  imageBackgroundMode: "standard",
   seed: 0,
   baseURL: "",
   textModelID: "",
@@ -4679,6 +4754,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       size: DEFAULT_FHL_SIZE,
       quality: "medium",
       outputFormat: "png",
+      imageBackgroundMode: "standard",
       seed: 0,
       batchCount: 1,
       continuousGenerateTest: false,
@@ -4715,6 +4791,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       size: DEFAULT_FHL_SIZE,
       quality: "medium",
       outputFormat: "png",
+      imageBackgroundMode: "standard",
       seed: 0,
       batchCount: 1,
       continuousGenerateTest: false,
@@ -4918,6 +4995,12 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         workspaces: patchWorkspaceRuntime(state.workspaces, workspaceId, workspacePatch),
         ...(shouldLockEditAutoAspect ? { editAutoAspectUserLocked: true } : {}),
       }));
+    } else if (key === "imageBackgroundMode") {
+      set({
+        workspaces: patchWorkspaceRuntime(get().workspaces, workspaceId, {
+          imageBackgroundMode: normalizedValue === "transparent" ? "transparent" : "standard",
+        }),
+      });
     } else if (key === "continuousGenerateTest") {
       set({ workspaces: patchWorkspaceRuntime(get().workspaces, get().activeWorkspaceId, { continuousGenerateTest: normalizedValue as boolean }) });
     } else if (key === "editSourceMode") {
@@ -5446,6 +5529,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       size: state.size || "auto",
       quality: state.quality || "auto",
       outputFormat: state.outputFormat || "png",
+      imageBackgroundMode: "standard",
       requestPolicy: profile?.requestPolicy ?? state.requestPolicy,
       imagesNewAPICompat: profile?.imagesNewAPICompat ?? state.imagesNewAPICompat,
       textModelID: profile?.textModelID || state.textModelID,
@@ -5616,6 +5700,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
           size: state.size,
           quality: state.quality,
           outputFormat: state.outputFormat,
+          imageBackgroundMode: state.imageBackgroundMode,
           createdAt: Date.now(),
           savedPath: draft.sourcePath,
           width: draft.sourceWidth,
@@ -5749,6 +5834,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         size: `${width}x${height}` as SizeValue,
         quality: source.quality,
         outputFormat: "png",
+        imageBackgroundMode: source.imageBackgroundMode,
         parentId: source.savedPath,
         createdAt: Date.now(),
         savedPath: cropped.path,
@@ -6680,6 +6766,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       size: restoredActiveWorkspace.size,
       quality: restoredActiveWorkspace.quality,
       outputFormat: restoredActiveWorkspace.outputFormat ?? outputFormat,
+      imageBackgroundMode: restoredActiveWorkspace.imageBackgroundMode ?? "standard",
       seed: restoredActiveWorkspace.seed,
       continuousGenerateTest: restoredActiveWorkspace.continuousGenerateTest === true,
       fhlPoolPerAPIConcurrencyLimit,
@@ -7423,27 +7510,41 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       get().pushToast("This slot is already queued or running", "warn", 3000);
       return;
     }
-    const retryContext = retrySubmitContextFromState(s, group.mode);
-    if (!currentProviderHasRequiredKey(s)) {
+    const workspaceId = group.workspaceId;
+    const workspace = s.workspaces.find((entry) => entry.id === workspaceId);
+    const retryBatchIndex = continuousSlotIndex(group, slot);
+    const retryTaskSnapshot = findTaskForJobSlot(
+      workspace?.batchTaskIds ?? [],
+      s.batchTasksById,
+      workspaceId,
+      retryBatchIndex,
+      jobId,
+      group.clientTaskId,
+    );
+    const retryContext = retryTaskSnapshot
+      ? retryContextFromOriginalTask(s, retryTaskSnapshot)
+      : retrySubmitContextFromState(s, group.mode);
+    const retryAPIKey = retryTaskSnapshot
+      ? await apiKeyForProfileOrState(s, retryTaskSnapshot.apiProfileId)
+      : s.apiKey;
+    if (providerRequiresDirectAPIKey(retryContext.apiMode) && !retryAPIKey.trim()) {
       set({ errorMessage: "请填写 API Key", errorRawPath: null });
       return;
     }
     let cleanedAPIKey = "";
-    if (providerRequiresDirectAPIKey(s.apiMode)) {
+    if (providerRequiresDirectAPIKey(retryContext.apiMode)) {
       try {
-      cleanedAPIKey = validateAPIKeyForHeader(s.apiKey);
-    } catch (error: any) {
-      set({ errorMessage: error?.message ?? "API Key 格式不正确", errorRawPath: null });
-      return;
-    }
+        cleanedAPIKey = validateAPIKeyForHeader(retryAPIKey);
+      } catch (error: any) {
+        set({ errorMessage: error?.message ?? "API Key 格式不正确", errorRawPath: null });
+        return;
+      }
     }
     const cleanedBaseURL = cleanBaseURL(retryContext.baseURL);
     if (!cleanedBaseURL) {
       set({ errorMessage: "Base URL is required for this retry task", errorRawPath: null });
       return;
     }
-    const workspaceId = group.workspaceId;
-    const workspace = s.workspaces.find((entry) => entry.id === workspaceId);
     const retryAutoAspectResolution = retryAutoAspectResolutionForContext(group, workspace);
     const shouldRebuildRetryAutoAspectSize = !!retryAutoAspectResolution && !group.batchSourcePath;
     const retryAutoAspectSize = shouldRebuildRetryAutoAspectSize
@@ -7465,7 +7566,6 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       imageModelID: retryContext.imageModelID,
       mode: group.mode,
     });
-    const retryBatchIndex = continuousSlotIndex(group, slot);
     if (!Number.isFinite(retryBatchIndex) || retryBatchIndex < 0) {
       get().pushToast("This slot cannot be retried because its index is invalid", "error", 3600);
       return;
@@ -7501,14 +7601,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     } as Partial<StudioState>));
     try {
       if (!shouldUseBackgroundTaskProxyForSubmit(retryContext.apiMode)) {
-        const retryTask = findTaskForJobSlot(
-          workspace?.batchTaskIds ?? [],
-          s.batchTasksById,
-          workspaceId,
-          retryBatchIndex,
-          jobId,
-          group.clientTaskId,
-        );
+        const retryTask = retryTaskSnapshot;
         if (!retryTask) {
           get().pushToast("The original retry task is no longer part of this workspace", "error", 4200);
           return;
@@ -7523,6 +7616,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
           size: retrySize,
           quality: group.quality,
           outputFormat: group.outputFormat,
+          backgroundMode: group.imageBackgroundMode === "transparent" ? "transparent" : "standard",
+          imageBackgroundMode: group.imageBackgroundMode === "transparent" ? "transparent" : "standard",
           imagePaths: group.sourceImagePaths ?? [],
           imagePath: "",
           maskB64: "",
@@ -7551,6 +7646,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
           size: retrySize,
           quality: group.quality,
           outputFormat: group.outputFormat,
+          imageBackgroundMode: group.imageBackgroundMode === "transparent" ? "transparent" : "standard",
           sources: sourceImages,
           currentImage: null,
           styleTag: group.styleTag || "",
@@ -7568,6 +7664,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         size: retrySize,
         quality: group.quality,
         outputFormat: group.outputFormat,
+        imageBackgroundMode: group.imageBackgroundMode === "transparent" ? "transparent" : "standard",
         batchCount: 1,
         seed: seedBase,
         negativePrompt: group.negativePrompt || "",
@@ -7854,6 +7951,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
           size: queuedTask.size,
           quality: queuedTask.quality,
           outputFormat: queuedTask.outputFormat,
+          backgroundMode: queuedTask.imageBackgroundMode === "transparent" ? "transparent" : "standard",
+          imageBackgroundMode: queuedTask.imageBackgroundMode === "transparent" ? "transparent" : "standard",
           imagePaths: queuedTask.sourceImagePaths ?? [],
           imagePath: "",
           maskB64: queuedTask.maskB64 || "",
@@ -7884,6 +7983,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
           size: queuedTask.size,
           quality: queuedTask.quality,
           outputFormat: queuedTask.outputFormat,
+          imageBackgroundMode: queuedTask.imageBackgroundMode === "transparent" ? "transparent" : "standard",
           sources: sourceImages,
           currentImage: null,
           styleTag: queuedTask.styleTag || "",
@@ -7902,6 +8002,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         size: queuedTask.size,
         quality: queuedTask.quality,
         outputFormat: queuedTask.outputFormat,
+        imageBackgroundMode: queuedTask.imageBackgroundMode === "transparent" ? "transparent" : "standard",
         batchCount: 1,
         seed: Number.isFinite(Number(queuedTask.seed)) ? Number(queuedTask.seed) : 0,
         negativePrompt: queuedTask.negativePrompt || "",
@@ -8020,6 +8121,7 @@ async function launchOneJob(
     size: SizeValue;
     quality: QualityValue;
     outputFormat: OutputFormatValue;
+    imageBackgroundMode: ImageBackgroundMode;
     sources: SourceImage[];
     currentImage: HistoryItem | null;
     styleTag: string;
@@ -8073,6 +8175,7 @@ async function launchOneJob(
           size: snapshot.size,
           quality: snapshot.quality,
           outputFormat: snapshot.outputFormat,
+          imageBackgroundMode: snapshot.imageBackgroundMode,
           jobId,
           queuedReason: undefined,
           queuePriority: undefined,
@@ -8165,6 +8268,7 @@ async function launchOneJob(
             size: snapshot.size,
             quality: snapshot.quality,
             outputFormat: snapshot.outputFormat,
+            imageBackgroundMode: snapshot.imageBackgroundMode,
             currentImage: snapshot.currentImage,
             batchIndex: snapshot.batchIndex,
           }) ?? {}
@@ -8218,6 +8322,7 @@ async function launchOneJob(
             size: snapshot.size,
             quality: snapshot.quality,
             outputFormat: snapshot.outputFormat,
+            imageBackgroundMode: snapshot.imageBackgroundMode,
             parentId,
             createdAt: Date.now(),
             seed: payload.seed || undefined,
@@ -8436,6 +8541,7 @@ async function launchOneJob(
                   size: snapshot.size,
                   quality: snapshot.quality,
                   outputFormat: snapshot.outputFormat,
+                  imageBackgroundMode: snapshot.imageBackgroundMode,
                   currentImage: snapshot.currentImage,
                 }),
               }

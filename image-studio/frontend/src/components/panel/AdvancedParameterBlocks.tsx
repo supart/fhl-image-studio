@@ -1,11 +1,13 @@
 import { Dices, X } from "lucide-react";
-import type { OutputFormatValue } from "../../types/domain";
+import type { ImageBackgroundMode, OutputFormatValue } from "../../types/domain";
 import { OUTPUT_FORMAT_OPTIONS } from "../../types/domain";
 
 type SegRenderer = (props: { children: React.ReactNode }) => React.ReactNode;
 type SegItemRenderer = (props: {
   active: boolean;
   onClick: () => void;
+  disabled?: boolean;
+  title?: string;
   children: React.ReactNode;
 }) => React.ReactNode;
 
@@ -97,6 +99,51 @@ export function AdvancedOutputFormatField({
         ))}
       </Seg>
       <p className={`mt-1 ${noteClassName}`}>JPEG/WebP 体积更小；落盘扩展名 jpeg → .jpg</p>
+    </>
+  );
+}
+
+export function AdvancedImageBackgroundField({
+  imageBackgroundMode,
+  onChange,
+  transparentAvailable,
+  transparentUnavailableReason,
+  Seg,
+  SegItem,
+  noteClassName = "text-[10px] text-zinc-500",
+}: {
+  imageBackgroundMode: ImageBackgroundMode;
+  onChange: (value: ImageBackgroundMode) => void;
+  transparentAvailable: boolean;
+  transparentUnavailableReason?: string;
+  Seg: SegRenderer;
+  SegItem: SegItemRenderer;
+  noteClassName?: string;
+}) {
+  const effectiveMode = transparentAvailable ? imageBackgroundMode : "standard";
+  return (
+    <>
+      <Seg>
+        <SegItem
+          active={effectiveMode === "standard"}
+          onClick={() => onChange("standard")}
+        >
+          普通图像
+        </SegItem>
+        <SegItem
+          active={effectiveMode === "transparent"}
+          disabled={!transparentAvailable}
+          title={!transparentAvailable ? transparentUnavailableReason : undefined}
+          onClick={() => { if (transparentAvailable) onChange("transparent"); }}
+        >
+          透明 PNG
+        </SegItem>
+      </Seg>
+      <p className={`mt-1 ${noteClassName}`}>
+        {transparentAvailable
+          ? "透明模式要求已验证的 GPT Image 2.5 Flare/Sunburst，并保留真实 Alpha。"
+          : transparentUnavailableReason || "透明模式需先拉取并验证 GPT Image 2.5 Flare 或 Sunburst。"}
+      </p>
     </>
   );
 }

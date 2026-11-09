@@ -82,7 +82,7 @@ export function MacComposePanel({
   clearSources: () => void;
   quality: QualityValue;
   Seg: (props: { children: React.ReactNode }) => React.ReactNode;
-  SegItem: (props: { active: boolean; onClick: () => void; children: React.ReactNode }) => React.ReactNode;
+  SegItem: (props: { active: boolean; onClick: () => void; disabled?: boolean; title?: string; children: React.ReactNode }) => React.ReactNode;
 }) {
   const selectedBatchSourceCount = batchProcess.discoveredSources.filter((source) => source.selected !== false).length;
   const modeSummary = editSourceMode === "batch"

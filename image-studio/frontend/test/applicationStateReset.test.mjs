@@ -31,6 +31,7 @@ test("reset policy clears only named non-API content and writes ordinary default
     [key("gptcodex.workspaceSession.v1"), "workspace"],
     [key("gptcodex.starPrompted"), "1"],
     [key("gptcodex.quote.idx"), "4"],
+    [key("fhl.image-model-catalog.v1"), "safe-model-catalog"],
   ];
   const storage = fakeStorage([
     ...apiEntries,

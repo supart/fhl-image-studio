@@ -108,7 +108,7 @@ describe("FHLTextAPIConfig", () => {
     const fetchButton = screen.getByTestId("fhl-text-fetch-models");
     expect(modelControls).toContainElement(screen.getByTestId("fhl-text-model-select"));
     expect(modelControls).toContainElement(fetchButton);
-    expect(fetchButton).toHaveTextContent("拉取模型列表");
+    expect(fetchButton).toHaveTextContent("拉取文本模型");
     expect(screen.getAllByTestId("fhl-text-fetch-models")).toHaveLength(1);
     fireEvent.change(input, { target: { value: "sk-new-text-key" } });
     fireEvent.click(screen.getByRole("button", { name: "获取 FHL 文本模型" }));

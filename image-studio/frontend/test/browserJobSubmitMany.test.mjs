@@ -16,6 +16,7 @@ function task(index, apiProfileId = "api-1") {
     size: "1152x2048",
     quality: "medium",
     outputFormat: "png",
+    imageBackgroundMode: "transparent",
     seed: index,
     negativePrompt: "",
     sourceImagePaths: [`I:/inputs/${index}.png`],
@@ -76,6 +77,7 @@ test("submit-many registers independent jobs once, isolates failures, and is ide
     assert.equal(registryWrites, 1);
     assert.equal(first.results.length, 40);
     assert.ok(first.results.every((result) => result.ok && result.group?.batchCount === 1));
+    assert.ok(first.results.every((result) => result.group?.imageBackgroundMode === "transparent"));
     assert.equal(new Set(first.results.map((result) => result.group?.groupId)).size, 40);
     assert.equal(new Set(first.results.map((result) => result.group?.slots[0]?.jobId)).size, 40);
     assert.deepEqual(

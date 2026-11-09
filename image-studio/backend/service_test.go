@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -46,6 +47,22 @@ func TestGenerateOptionsAPIProfileIDUsesExpectedJSONField(t *testing.T) {
 	}
 	if !strings.Contains(string(encoded), `"apiProfileId":"profile-a"`) {
 		t.Fatalf("api profile id JSON field missing from %s", encoded)
+	}
+}
+
+func TestGenerateOptionsAcceptsWorkspaceBackgroundModeAlias(t *testing.T) {
+	var opts GenerateOptions
+	if err := json.Unmarshal([]byte(`{"imageBackgroundMode":"transparent"}`), &opts); err != nil {
+		t.Fatalf("unmarshal workspace background mode: %v", err)
+	}
+	if got := opts.effectiveBackgroundMode(); got != "transparent" {
+		t.Fatalf("effective background mode = %q, want transparent", got)
+	}
+	if err := json.Unmarshal([]byte(`{"backgroundMode":"standard","imageBackgroundMode":"transparent"}`), &opts); err != nil {
+		t.Fatalf("unmarshal aliased background modes: %v", err)
+	}
+	if got := opts.effectiveBackgroundMode(); got != "transparent" {
+		t.Fatalf("workspace field should take precedence, got %q", got)
 	}
 }
 
@@ -636,6 +653,15 @@ func TestRunnerFailureEmitsErrorThenSettlesAndReleasesCapacity(t *testing.T) {
 	}
 	if got := svc.jobManager.running(concurrencyBucketKey("images", "profile-a")); got != 0 {
 		t.Fatalf("failure retained profile capacity: %d", got)
+	}
+}
+
+func TestTransparentValidationFailureUsesStableErrorCode(t *testing.T) {
+	if got := generationErrorCode(fmt.Errorf("final image: %w", client.ErrInvalidTransparentOutput)); got != "invalid_transparent_output" {
+		t.Fatalf("error code = %q", got)
+	}
+	if got := generationErrorCode(errors.New("ordinary upstream failure")); got != "" {
+		t.Fatalf("ordinary error code = %q", got)
 	}
 }
 

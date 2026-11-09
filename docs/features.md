@@ -6,7 +6,10 @@
 
 - 文生图与图生图，支持多张参考图。
 - 输入图源:文件对话框、拖拽窗口、剪贴板粘贴、历史复用、双击历史项设为源图。
-- 参数:Auto 与固定尺寸、Auto / high / medium / low 质量、PNG / JPEG / WebP 输出格式、seed、negative prompt、风格 chip。
+- 参数:Auto 与固定尺寸、Auto / high / medium / low 质量、PNG / JPEG / WebP 输出格式、普通图像 / 透明 PNG、seed、negative prompt、风格 chip。
+- FHL Images 模型目录：文本模型和生图模型分别拉取。生图目录只接受当前 Images provider `/v1/models` 返回的精确 ID，并与供应商确认的白名单 `gpt-image-2`、`gpt-image-2.5-flare`、`gpt-image-2.5-sunburst` 取交集；其他模型不会显示，`gpt-image-2.5` 这种模糊 ID 不可用。已验证目录和模型选择会绑定当前 Images Key、Base URL 与 provider，变化后需要重新验证。
+- GPT Image 2.5：`gpt-image-2.5-flare` 适合速度优先的批量迭代，`gpt-image-2.5-sunburst` 适合精细编辑和透明图层；`gpt-image-2` 保留 V2.0 兼容与原有绿幕流程。
+- 透明 PNG 模式只对已验证的 Flare/Sunburst 开放，强制 PNG 并发送 `background: "transparent"`；用户提示词只追加一次固定透明背景要求。保存前会校验最终 PNG 的真实 Alpha，假棋盘格、RGB 或全不透明结果会失败且不会写入成功历史。
 - 双 API 形态:
   - Responses API:POST `/v1/responses`，使用 `image_generation` 工具，SSE 流式接收事件。
   - Images API:POST `/v1/images/generations` 与 `/v1/images/edits`。
@@ -74,7 +77,7 @@
 ## 设置
 
 - 上游配置:API 形态、BASE_URL、API Key、文本模型 ID、图像模型 ID、连接测试。
-- FHL 专用配置：独立文本 API、10 槽 Images 连续池、每 API 并发和两套互不触发的保存测试按钮。
+- FHL 专用配置：独立文本 API、10 槽 Images 连续池、每 API 并发、独立的文本/生图模型拉取按钮和两套互不触发的保存测试按钮。生图模型下拉框不接受未出现在本次目录中的自由输入。
 - API 凭据库：集中展示脱敏凭据状态，支持单项删除和一键真实清空。
 - 一键配置:FHL / APIMart / RH 均提供 API 状态选择入口；RH 默认桥接地址为 `http://127.0.0.1:8117`。
 - API Key:

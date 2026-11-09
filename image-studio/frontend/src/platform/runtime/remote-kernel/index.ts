@@ -1,4 +1,8 @@
-import { buildPromptOptimizePayload, buildPromptReversePayload } from "../../../../../../shared/kernel/requestModel.js";
+import {
+  buildPromptOptimizePayload,
+  buildPromptReversePayload,
+  isTransparentImageRequest,
+} from "../../../../../../shared/kernel/requestModel.js";
 import {
   compressSourceDataURLForUpload,
   addFHLEditValidationHint,
@@ -26,6 +30,7 @@ import { requestAPIMartOnce } from "./apimart.ts";
 import { requestImagesOnce } from "./images.ts";
 import { requestResponsesOnce } from "./responses.ts";
 import { requestRunningHubOnce } from "./runninghub.ts";
+import { validateTransparentPNGBase64 } from "./transparentOutput.ts";
 import {
   MAX_ATTEMPTS,
   RETRY_BACKOFF_MS,
@@ -166,6 +171,17 @@ function retryHintForAttempt(attempt: number, request: RemoteJobRequest): string
   return "Auto retrying...";
 }
 
+async function validateRemoteTransparentResult(
+  request: RemoteJobRequest,
+  result: RemoteJobResult,
+): Promise<RemoteJobResult> {
+  // Android, APIMart and RunningHub own separate output pipelines. Only the
+  // generic browser Images/Responses routes opt into native-alpha validation.
+  if (!isTransparentImageRequest(request.payload) || shouldUseAndroidNativeHTTP()) return result;
+  await validateTransparentPNGBase64(result.imageB64, result.rawPath);
+  return result;
+}
+
 export async function runRemoteImageJob(
   request: RemoteJobRequest,
   callbacks: RemoteJobCallbacks,
@@ -186,9 +202,11 @@ export async function runRemoteImageJob(
         }
         if (shouldPreferResponsesForExactFHLSize(routedRequest.payload)) {
           callbacks.onLog?.(`FHL exact size ${attemptRequest.payload.size} uses Responses API for stable output.`);
-          return await requestResponsesOnce(routedRequest, attempt, callbacks);
+          const result = await requestResponsesOnce(routedRequest, attempt, callbacks);
+          return await validateRemoteTransparentResult(routedRequest, result);
         }
-        return await requestImagesOnce(routedRequest, attempt, callbacks);
+        const result = await requestImagesOnce(routedRequest, attempt, callbacks);
+        return await validateRemoteTransparentResult(routedRequest, result);
       }
       if (apiMode === "apimart") {
         return await requestAPIMartOnce(attemptRequest, attempt, callbacks);
@@ -196,7 +214,8 @@ export async function runRemoteImageJob(
       if (apiMode === "runninghub") {
         return await requestRunningHubOnce(attemptRequest, attempt, callbacks);
       }
-      return await requestResponsesOnce(attemptRequest, attempt, callbacks);
+      const result = await requestResponsesOnce(attemptRequest, attempt, callbacks);
+      return await validateRemoteTransparentResult(attemptRequest, result);
     } catch (error) {
       if (callbacks.signal.aborted) throw error;
       const typed = error instanceof RemoteKernelError

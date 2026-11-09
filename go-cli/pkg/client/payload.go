@@ -49,7 +49,17 @@ func BuildPayload(opts Options) ([]byte, error) {
 	}
 	includeExtended := shouldSendExtendedImageParameters(opts.RequestPolicy)
 
-	promptText := opts.Prompt
+	imgModel := opts.ImageModelID
+	if imgModel == "" {
+		imgModel = ImageModel
+	}
+	if err := ValidateBackgroundMode(imgModel, opts.BackgroundMode); err != nil {
+		return nil, err
+	}
+	if NormalizeBackgroundMode(string(opts.BackgroundMode)) == BackgroundModeTransparent {
+		outputFormat = "png"
+	}
+	promptText := PromptForBackground(opts.Prompt, opts.BackgroundMode)
 	if aspectPrompt := fhlExactResponsesAspectPromptSuffix(opts, size); aspectPrompt != "" {
 		promptText = strings.TrimSpace(promptText) + "\n\n" + aspectPrompt
 	}
@@ -68,10 +78,6 @@ func BuildPayload(opts Options) ([]byte, error) {
 		action = "edit"
 	}
 
-	imgModel := opts.ImageModelID
-	if imgModel == "" {
-		imgModel = ImageModel
-	}
 	tool := map[string]any{
 		"type":           "image_generation",
 		"model":          imgModel,
@@ -81,6 +87,9 @@ func BuildPayload(opts Options) ([]byte, error) {
 		"output_format":  outputFormat,
 		"moderation":     "low",
 		"partial_images": 0,
+	}
+	if NormalizeBackgroundMode(string(opts.BackgroundMode)) == BackgroundModeTransparent {
+		tool["background"] = "transparent"
 	}
 	if opts.MaskB64 != "" {
 		tool["input_image_mask"] = map[string]any{
@@ -325,7 +334,7 @@ func shouldDisablePartialImagesForFHLExactResponses(opts Options) bool {
 	if opts.APIMode != "" && opts.APIMode != APIModeResponses {
 		return false
 	}
-	if !isFHLBaseURL(opts.BaseURL) || !isGPTImage2Model(opts.ImageModelID) {
+	if !isFHLBaseURL(opts.BaseURL) || !SupportsExactImageSize(opts.ImageModelID) {
 		return false
 	}
 	size := strings.ToLower(strings.TrimSpace(opts.Size))

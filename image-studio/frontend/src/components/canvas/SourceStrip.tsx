@@ -984,6 +984,7 @@ function SourceTile({
       size: state.size,
       quality: state.quality,
       outputFormat: state.outputFormat,
+      imageBackgroundMode: state.imageBackgroundMode,
       createdAt: Date.now(),
       savedPath,
       width,

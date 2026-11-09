@@ -44,6 +44,10 @@ const (
 
 var packageVersion = "V2.0.5"
 
+var errImageModelCatalogValidation = errors.New("image_model_not_validated")
+
+const imageModelCatalogErrorCode = "image_model_not_validated"
+
 type multiFlag []string
 
 func (m *multiFlag) String() string {
@@ -72,6 +76,10 @@ type commandResult struct {
 	Size                    string   `json:"size,omitempty"`
 	Quality                 string   `json:"quality,omitempty"`
 	OutputFormat            string   `json:"outputFormat,omitempty"`
+	BackgroundMode          string   `json:"backgroundMode,omitempty"`
+	Alpha                   *bool    `json:"alpha,omitempty"`
+	ErrorCode               string   `json:"errorCode,omitempty"`
+	ErrorMessage            string   `json:"errorMessage,omitempty"`
 	SourceEvent             string   `json:"sourceEvent,omitempty"`
 	RevisedPrompt           string   `json:"revisedPrompt,omitempty"`
 	ElapsedSec              float64  `json:"elapsedSec,omitempty"`
@@ -85,6 +93,7 @@ type commandResult struct {
 	RequestPolicy           string   `json:"requestPolicy,omitempty"`
 	TextModelID             string   `json:"textModel,omitempty"`
 	ImageModelID            string   `json:"imageModel,omitempty"`
+	ValidatedAt             string   `json:"validatedAt,omitempty"`
 	InputDir                string   `json:"inputDir,omitempty"`
 	OutputDir               string   `json:"outputDir,omitempty"`
 	RawDir                  string   `json:"rawDir,omitempty"`
@@ -103,6 +112,9 @@ type cliOptions struct {
 	size               string
 	quality            string
 	outputFormat       string
+	backgroundMode     client.BackgroundMode
+	validatedAt        string
+	catalogBaseURL     string
 	outDir             string
 	rawDir             string
 	inputDir           string
@@ -111,6 +123,7 @@ type cliOptions struct {
 	requestPolicy      client.RequestPolicy
 	textModelID        string
 	imageModelID       string
+	validatedModelID   string
 	negativePrompt     string
 	seed               int64
 	partialImages      int
@@ -196,6 +209,7 @@ func buildOptions(args []string, jsonHint bool) (cliOptions, error) {
 	textModel := fs.String("text-model", "", "Responses API text model")
 	imageModel := fs.String("image-model", "", "image model")
 	outputFormat := fs.String("output-format", "", "png | jpeg | webp")
+	backgroundMode := fs.String("background-mode", "", "standard | transparent")
 	negativePrompt := fs.String("negative-prompt", "", "negative prompt; sent only in compat policy")
 	seed := fs.Int64("seed", 0, "seed; 0 lets upstream choose")
 	partialImages := fs.Int("partial-images", 0, "stream early image previews; 0 uses the upstream default")
@@ -222,17 +236,22 @@ func buildOptions(args []string, jsonHint bool) (cliOptions, error) {
 		return opts, err
 	}
 
+	validatedModelID := resolveString("", []string{"IMAGE_STUDIO_IMAGE_MODEL"}, cfg, []string{"IMAGE_STUDIO_IMAGE_MODEL"}, "")
 	opts = cliOptions{
 		apiKey:             resolveString(*apiKey, []string{"IMAGE_STUDIO_API_KEY", "GPTCODEX_API_KEY"}, cfg, []string{"IMAGE_STUDIO_API_KEY", "GPTCODEX_API_KEY"}, ""),
 		prompt:             strings.TrimSpace(*prompt),
 		size:               resolveString(*size, []string{"IMAGE_STUDIO_SIZE"}, cfg, []string{"IMAGE_STUDIO_SIZE"}, defaultSize),
 		quality:            resolveString(*quality, []string{"IMAGE_STUDIO_QUALITY"}, cfg, []string{"IMAGE_STUDIO_QUALITY"}, defaultQuality),
 		outputFormat:       resolveString(*outputFormat, []string{"IMAGE_STUDIO_OUTPUT_FORMAT"}, cfg, []string{"IMAGE_STUDIO_OUTPUT_FORMAT"}, defaultOutputFormat),
+		backgroundMode:     client.NormalizeBackgroundMode(resolveString(*backgroundMode, []string{"IMAGE_STUDIO_BACKGROUND_MODE"}, cfg, []string{"IMAGE_STUDIO_BACKGROUND_MODE"}, "standard")),
+		validatedAt:        resolveString("", []string{"IMAGE_STUDIO_IMAGE_MODEL_VALIDATED_AT"}, cfg, []string{"IMAGE_STUDIO_IMAGE_MODEL_VALIDATED_AT"}, ""),
+		catalogBaseURL:     resolveString("", []string{"IMAGE_STUDIO_IMAGE_MODEL_CATALOG_BASE_URL"}, cfg, []string{"IMAGE_STUDIO_IMAGE_MODEL_CATALOG_BASE_URL"}, ""),
 		outDir:             resolveString(*outDir, []string{"IMAGE_STUDIO_OUTPUT_DIR"}, cfg, []string{"IMAGE_STUDIO_OUTPUT_DIR"}, defaultOutputDir()),
 		inputDir:           resolveString(*inputDir, []string{"IMAGE_STUDIO_INPUT_DIR"}, cfg, []string{"IMAGE_STUDIO_INPUT_DIR"}, defaultInputDir()),
 		baseURL:            resolveString(*baseURL, []string{"IMAGE_STUDIO_UPSTREAM_BASE_URL"}, cfg, []string{"IMAGE_STUDIO_UPSTREAM_BASE_URL"}, ""),
 		textModelID:        resolveString(*textModel, []string{"IMAGE_STUDIO_TEXT_MODEL"}, cfg, []string{"IMAGE_STUDIO_TEXT_MODEL"}, defaultTextModel),
 		imageModelID:       resolveString(*imageModel, []string{"IMAGE_STUDIO_IMAGE_MODEL"}, cfg, []string{"IMAGE_STUDIO_IMAGE_MODEL"}, defaultImageModel),
+		validatedModelID:   validatedModelID,
 		negativePrompt:     strings.TrimSpace(*negativePrompt),
 		seed:               *seed,
 		partialImages:      *partialImages,
@@ -316,7 +335,39 @@ func buildOptions(args []string, jsonHint bool) (cliOptions, error) {
 	if err := resolveInteractive(&opts, *mode); err != nil {
 		return opts, err
 	}
+	if err := validateImageModelCatalog(opts); err != nil {
+		return opts, err
+	}
+	if opts.backgroundMode == client.BackgroundModeTransparent {
+		opts.outputFormat = "png"
+	}
 	return opts, nil
+}
+
+func validateImageModelCatalog(opts cliOptions) error {
+	if opts.apiMode != client.APIModeImages && opts.apiMode != client.APIModeResponses {
+		return nil
+	}
+	validatedModel := strings.TrimSpace(opts.validatedModelID)
+	if validatedModel == "" {
+		return fmt.Errorf("%w: 请先在桌面配置中拉取并选择生图模型", errImageModelCatalogValidation)
+	}
+	if strings.EqualFold(validatedModel, "gpt-image-2.5") {
+		return fmt.Errorf("%w: gpt-image-2.5 不是可调用的精确模型 ID", errImageModelCatalogValidation)
+	}
+	if strings.TrimSpace(opts.validatedAt) == "" {
+		return fmt.Errorf("%w: 当前生图模型缺少目录验证时间，请重新拉取模型", errImageModelCatalogValidation)
+	}
+	if strings.TrimSpace(opts.catalogBaseURL) == "" {
+		return fmt.Errorf("%w: 当前生图模型缺少目录 Base URL，请重新拉取模型", errImageModelCatalogValidation)
+	}
+	if normalizeBaseURLForFHLComparison(opts.catalogBaseURL) != normalizeBaseURLForFHLComparison(opts.baseURL) {
+		return fmt.Errorf("%w: 当前 Images API Base URL 与模型目录验证来源不一致，请重新拉取模型", errImageModelCatalogValidation)
+	}
+	if strings.TrimSpace(opts.imageModelID) != validatedModel {
+		return fmt.Errorf("%w: --image-model 必须与桌面 GUI 已验证模型 %q 完全一致", errImageModelCatalogValidation, validatedModel)
+	}
+	return nil
 }
 
 func resolveInteractive(opts *cliOptions, modeFlag string) error {
@@ -403,12 +454,12 @@ func isExactSizeString(raw string) bool {
 	return true
 }
 
-func isGPTImage2Model(modelID string) bool {
-	model := strings.TrimSpace(modelID)
-	if model == "" {
-		model = client.ImageModel
-	}
-	return strings.HasPrefix(strings.ToLower(model), "gpt-image-2")
+func supportsExactFHLImageSize(modelID string) bool {
+	return client.SupportsExactImageSize(modelID)
+}
+
+func supportsNativeFHLMultiReference(modelID string) bool {
+	return client.IsGPTImage2Model(modelID) || client.IsGPTImage25Model(modelID)
 }
 
 func shouldPreferResponsesForExactFHLSize(opts cliOptions) bool {
@@ -418,7 +469,7 @@ func shouldPreferResponsesForExactFHLSize(opts cliOptions) bool {
 	if normalizeBaseURLForFHLComparison(opts.baseURL) != strings.ToLower(defaultBaseURL) {
 		return false
 	}
-	if isGPTImage2Model(opts.imageModelID) {
+	if supportsExactFHLImageSize(opts.imageModelID) {
 		return false
 	}
 	size := strings.ToLower(strings.TrimSpace(opts.size))
@@ -437,7 +488,7 @@ func stableFHLImagesSize(opts cliOptions) string {
 	if normalizeBaseURLForFHLComparison(opts.baseURL) != strings.ToLower(defaultBaseURL) {
 		return opts.size
 	}
-	if isGPTImage2Model(opts.imageModelID) {
+	if supportsExactFHLImageSize(opts.imageModelID) {
 		return opts.size
 	}
 	if !isExactSizeString(size) {
@@ -491,6 +542,7 @@ func execute(opts cliOptions) (commandResult, error) {
 		BaseURL:            opts.baseURL,
 		TextModelID:        opts.textModelID,
 		ImageModelID:       opts.imageModelID,
+		BackgroundMode:     opts.backgroundMode,
 		NoPromptRevision:   true,
 		PartialImages:      opts.partialImages,
 		ImagesNewAPICompat: opts.imagesNewAPICompat,
@@ -615,12 +667,20 @@ func execute(opts cliOptions) (commandResult, error) {
 	if err != nil {
 		out := baseResult(opts)
 		out.RawPath = rawPath
-		out.Error = err.Error()
+		applyResultError(&out, err)
 		out.FallbackMode = fallbackMode
 		out.FallbackInputPath = fallbackInputPath
 		out.FallbackReason = fallbackReason
 		out.AttemptSummary = attemptSummary
 		return out, err
+	}
+	if opts.backgroundMode == client.BackgroundModeTransparent {
+		if err := client.ValidateTransparentPNGBase64(result.ImageB64); err != nil {
+			out := baseResult(opts)
+			out.RawPath = rawPath
+			applyResultError(&out, err)
+			return out, err
+		}
 	}
 
 	imageName := fsio.BuildImageName(opts.mode, opts.prompt, timestamp, opts.outputFormat)
@@ -628,7 +688,7 @@ func execute(opts cliOptions) (commandResult, error) {
 	if err := fsio.EnsureDir(imageDir); err != nil {
 		out := baseResult(opts)
 		out.RawPath = rawPath
-		out.Error = err.Error()
+		applyResultError(&out, err)
 		out.FallbackMode = fallbackMode
 		out.FallbackInputPath = fallbackInputPath
 		out.FallbackReason = fallbackReason
@@ -639,7 +699,7 @@ func execute(opts cliOptions) (commandResult, error) {
 	if err != nil {
 		out := baseResult(opts)
 		out.RawPath = rawPath
-		out.Error = err.Error()
+		applyResultError(&out, err)
 		out.FallbackMode = fallbackMode
 		out.FallbackInputPath = fallbackInputPath
 		out.FallbackReason = fallbackReason
@@ -653,6 +713,10 @@ func execute(opts cliOptions) (commandResult, error) {
 	out.ImagePath = imagePath
 	out.RawPath = rawPath
 	out.SourceEvent = result.SourceEvent
+	out.BackgroundMode = string(opts.backgroundMode)
+	alpha := opts.backgroundMode == client.BackgroundModeTransparent
+	out.Alpha = &alpha
+	out.ValidatedAt = opts.validatedAt
 	out.RevisedPrompt = result.RevisedPrompt
 	out.ElapsedSec = roundElapsed(time.Since(startedAt).Seconds())
 	out.FallbackMode = fallbackMode
@@ -670,6 +734,9 @@ func execute(opts cliOptions) (commandResult, error) {
 }
 
 func shouldFallbackResponsesToImages(opts cliOptions, err error, rawPath string) bool {
+	if opts.backgroundMode == client.BackgroundModeTransparent {
+		return false
+	}
 	if opts.apiMode != client.APIModeResponses || err == nil {
 		return false
 	}
@@ -695,12 +762,15 @@ func shouldFallbackResponsesToImages(opts cliOptions, err error, rawPath string)
 }
 
 func shouldFallbackEditToContactSheet(opts cliOptions, err error, rawPath string) bool {
+	if opts.backgroundMode == client.BackgroundModeTransparent {
+		return false
+	}
 	if err == nil || opts.mode != client.ModeEdit || len(opts.imagePaths) < 2 {
 		return false
 	}
 	if opts.apiMode == client.APIModeImages &&
 		normalizeBaseURLForFHLComparison(opts.baseURL) == strings.ToLower(defaultBaseURL) &&
-		isGPTImage2Model(opts.imageModelID) {
+		supportsNativeFHLMultiReference(opts.imageModelID) {
 		return false
 	}
 	rawBytes, _ := os.ReadFile(rawPath)
@@ -900,20 +970,34 @@ func drawImageFit(dst *image.RGBA, src image.Image, rect image.Rectangle) {
 
 func failResult(opts cliOptions, err error) (commandResult, error) {
 	out := baseResult(opts)
-	if err != nil {
-		out.Error = err.Error()
-	}
+	applyResultError(&out, err)
 	return out, err
+}
+
+func applyResultError(out *commandResult, err error) {
+	if out == nil || err == nil {
+		return
+	}
+	out.Error = err.Error()
+	out.ErrorMessage = err.Error()
+	switch {
+	case errors.Is(err, client.ErrInvalidTransparentOutput):
+		out.ErrorCode = "invalid_transparent_output"
+	case errors.Is(err, errImageModelCatalogValidation):
+		out.ErrorCode = imageModelCatalogErrorCode
+	}
 }
 
 func baseResult(opts cliOptions) commandResult {
 	return commandResult{
-		OK:           false,
-		Mode:         string(opts.mode),
-		APIMode:      string(opts.apiMode),
-		Size:         opts.size,
-		Quality:      opts.quality,
-		OutputFormat: opts.outputFormat,
+		OK:             false,
+		Mode:           string(opts.mode),
+		APIMode:        string(opts.apiMode),
+		Size:           opts.size,
+		Quality:        opts.quality,
+		OutputFormat:   opts.outputFormat,
+		BackgroundMode: string(opts.backgroundMode),
+		ValidatedAt:    opts.validatedAt,
 	}
 }
 
@@ -936,6 +1020,7 @@ func statusResult(opts cliOptions) commandResult {
 	out.RequestPolicy = string(opts.requestPolicy)
 	out.TextModelID = opts.textModelID
 	out.ImageModelID = opts.imageModelID
+	out.ValidatedAt = opts.validatedAt
 	out.InputDir = absPathForStatus(opts.inputDir)
 	out.OutputDir = absPathForStatus(opts.outDir)
 	out.RawDir = absPathForStatus(opts.rawDir)

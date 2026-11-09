@@ -81,7 +81,7 @@ export function WindowsComposePanel({
   setBatchProcess: (next: BatchProcessConfig) => void;
   setComposeOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setEditSourceMode: (mode: EditSourceMode) => void;
-  setField: (key: "styleTag" | "quality" | "batchCount" | "size", value: any) => void;
+  setField: (key: string, value: any) => void;
   size: SizeValue;
   sources: Array<{ path: string; name: string }>;
   styleTag: string;

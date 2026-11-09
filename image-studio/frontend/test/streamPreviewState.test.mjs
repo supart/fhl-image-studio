@@ -13,6 +13,7 @@ function makeWorkspace(overrides = {}) {
     size: "1024x1024",
     quality: "medium",
     outputFormat: "png",
+    imageBackgroundMode: "standard",
     seed: 0,
     batchCount: 1,
     sources: [],
@@ -57,11 +58,13 @@ test("streamPreviewStatePatch creates transient current image without history pe
     size: "1024x1024",
     quality: "medium",
     outputFormat: "png",
+    imageBackgroundMode: "transparent",
     currentImage: null,
   });
 
   assert.equal(patch.currentImage.id, "preview-job-a");
   assert.equal(patch.currentImage.previewOnly, true);
+  assert.equal(patch.currentImage.imageBackgroundMode, "transparent");
   assert.equal(patch.streamPreview.imageB64, "YWJj");
   assert.equal(patch.streamPreviews["job-a"].imageB64, "YWJj");
   assert.equal(patch.workspaces[0].streamPreview.partialImageIndex, 0);
@@ -95,6 +98,7 @@ test("multi-job stream previews are accumulated by job id", () => {
     size: "1024x1024",
     quality: "medium",
     outputFormat: "png",
+    imageBackgroundMode: "standard",
     currentImage: null,
     batchIndex: 0,
   });
@@ -112,6 +116,7 @@ test("multi-job stream previews are accumulated by job id", () => {
     size: "1024x1024",
     quality: "medium",
     outputFormat: "png",
+    imageBackgroundMode: "standard",
     currentImage: null,
     batchIndex: 1,
   });
@@ -147,6 +152,7 @@ test("multi-job stream previews do not reopen a grid the user closed", () => {
     size: "1024x1024",
     quality: "medium",
     outputFormat: "png",
+    imageBackgroundMode: "standard",
     currentImage: state.currentImage,
     batchIndex: 1,
   });

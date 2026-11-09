@@ -43,6 +43,7 @@ vi.mock("../src/lib/storage", async (importOriginal) => ({
 }));
 
 import { FHL_BASE_URL, FHL_IMAGE_MODEL_ID } from "../src/lib/profiles";
+import { normalizeImageModelCatalog, persistImageModelCatalog } from "../src/lib/fhlImageModels";
 import { useStudioStore } from "../src/state/studioStore";
 import type { UpstreamProfile, Workspace } from "../src/types/domain";
 
@@ -110,6 +111,7 @@ function testProfile(): UpstreamProfile {
     baseURL: FHL_BASE_URL,
     textModelID: "",
     imageModelID: FHL_IMAGE_MODEL_ID,
+    imageModelValidatedAt: 1234,
     concurrencyLimit: 5,
     continuousPoolEnabled: true,
     imagesNewAPICompat: true,
@@ -120,6 +122,10 @@ function testProfile(): UpstreamProfile {
 }
 
 beforeEach(() => {
+  localStorage.clear();
+  persistImageModelCatalog(normalizeImageModelCatalog([
+    { id: FHL_IMAGE_MODEL_ID },
+  ], FHL_BASE_URL, 1234));
   generateMock.mockClear();
   eventsOnMock.mockClear();
   eventHandlers.clear();
@@ -140,6 +146,7 @@ beforeEach(() => {
     size: workspace.size,
     quality: workspace.quality,
     outputFormat: workspace.outputFormat,
+    imageBackgroundMode: "standard",
     batchCount: 1,
     continuousGenerateTest: true,
     fhlPoolPerAPIConcurrencyLimit: 5,

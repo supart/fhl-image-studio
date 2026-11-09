@@ -259,7 +259,7 @@ export function FHLTextAPIConfig({ active }: { active: boolean }) {
               className={`focus-ring inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap border border-sky-400 bg-sky-50 px-3 text-[12px] font-medium text-sky-700 transition-colors hover:bg-sky-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-sky-400/60 dark:bg-sky-400/10 dark:text-sky-200 dark:hover:bg-sky-400/20 ${usesFluentUI ? "rounded-[8px]" : "rounded-[12px]"}`}
             >
               {isFetchingModels ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-              {isFetchingModels ? "拉取中" : "拉取模型列表"}
+              {isFetchingModels ? "拉取中" : "拉取文本模型"}
             </button>
           </div>
           <input

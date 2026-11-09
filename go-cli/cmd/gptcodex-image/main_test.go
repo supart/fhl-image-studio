@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -81,6 +82,28 @@ func TestShouldFallbackLegacyEditToContactSheetForFHLBusy(t *testing.T) {
 	err := errors.New("上游返回 503:无可用账号，请稍后重试")
 	if !shouldFallbackEditToContactSheet(opts, err, raw) {
 		t.Fatal("expected legacy contact sheet fallback")
+	}
+}
+
+func TestTransparentModeDisablesRouteAndContactSheetFallbacks(t *testing.T) {
+	dir := t.TempDir()
+	raw := filepath.Join(dir, "raw.json")
+	if err := os.WriteFile(raw, []byte(`{"tools":[],"error":{"message":"upstream 503"}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	opts := cliOptions{
+		mode:           client.ModeEdit,
+		apiMode:        client.APIModeResponses,
+		backgroundMode: client.BackgroundModeTransparent,
+		imageModelID:   "gpt-image-2.5-sunburst",
+		imagePaths:     []string{"a.png", "b.png"},
+	}
+	err := errors.New("image_generation_call.result missing after upstream 503")
+	if shouldFallbackResponsesToImages(opts, err, raw) {
+		t.Fatal("transparent request must not switch from Responses to Images")
+	}
+	if shouldFallbackEditToContactSheet(opts, err, raw) {
+		t.Fatal("transparent request must not switch to contact-sheet compatibility mode")
 	}
 }
 
@@ -261,6 +284,115 @@ func TestBuildOptionsRunningHubDoesNotRequireAPIKey(t *testing.T) {
 	}
 	if opts.baseURL != defaultRunningHubURL {
 		t.Fatalf("baseURL = %q, want %q", opts.baseURL, defaultRunningHubURL)
+	}
+}
+
+func clearImageModelCatalogEnv(t *testing.T) {
+	t.Helper()
+	for _, key := range []string{
+		"IMAGE_STUDIO_API_KEY",
+		"GPTCODEX_API_KEY",
+		"IMAGE_STUDIO_API_MODE",
+		"IMAGE_STUDIO_UPSTREAM_BASE_URL",
+		"IMAGE_STUDIO_IMAGE_MODEL",
+		"IMAGE_STUDIO_IMAGE_MODEL_VALIDATED_AT",
+		"IMAGE_STUDIO_IMAGE_MODEL_CATALOG_BASE_URL",
+		"IMAGE_STUDIO_BACKGROUND_MODE",
+		"IMAGE_STUDIO_OUTPUT_FORMAT",
+	} {
+		t.Setenv(key, "")
+	}
+}
+
+func writeImageModelCatalogConfig(t *testing.T, lines ...string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "cli.env.local")
+	base := []string{
+		"IMAGE_STUDIO_API_KEY=test-key",
+		"IMAGE_STUDIO_API_MODE=images",
+		"IMAGE_STUDIO_UPSTREAM_BASE_URL=https://images.example.test/v1",
+		"IMAGE_STUDIO_IMAGE_MODEL=gpt-image-2.5-flare",
+		"IMAGE_STUDIO_IMAGE_MODEL_VALIDATED_AT=2026-11-06T08:00:00Z",
+		"IMAGE_STUDIO_IMAGE_MODEL_CATALOG_BASE_URL=https://images.example.test",
+	}
+	base = append(base, lines...)
+	if err := os.WriteFile(path, []byte(strings.Join(base, "\n")), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestBuildOptionsRequiresValidatedImageModelCatalogForFHL(t *testing.T) {
+	clearImageModelCatalogEnv(t)
+	cfg := writeImageModelCatalogConfig(t, "IMAGE_STUDIO_IMAGE_MODEL_VALIDATED_AT=")
+	_, err := buildOptions([]string{"--config", cfg, "--prompt", "catalog gate"}, true)
+	if !errors.Is(err, errImageModelCatalogValidation) {
+		t.Fatalf("error = %v, want catalog validation error", err)
+	}
+}
+
+func TestBuildOptionsRejectsImageModelOverrideMismatch(t *testing.T) {
+	clearImageModelCatalogEnv(t)
+	cfg := writeImageModelCatalogConfig(t)
+	_, err := buildOptions([]string{
+		"--config", cfg,
+		"--prompt", "catalog gate",
+		"--image-model", "gpt-image-2.5-sunburst",
+	}, true)
+	if !errors.Is(err, errImageModelCatalogValidation) || !strings.Contains(err.Error(), "完全一致") {
+		t.Fatalf("error = %v, want exact model mismatch", err)
+	}
+}
+
+func TestBuildOptionsRejectsCatalogBaseURLMismatch(t *testing.T) {
+	clearImageModelCatalogEnv(t)
+	cfg := writeImageModelCatalogConfig(t, "IMAGE_STUDIO_IMAGE_MODEL_CATALOG_BASE_URL=https://other.example.test")
+	_, err := buildOptions([]string{"--config", cfg, "--prompt", "catalog gate"}, true)
+	if !errors.Is(err, errImageModelCatalogValidation) || !strings.Contains(err.Error(), "Base URL") {
+		t.Fatalf("error = %v, want catalog Base URL mismatch", err)
+	}
+}
+
+func TestBuildOptionsForcesPNGForTransparentMode(t *testing.T) {
+	clearImageModelCatalogEnv(t)
+	cfg := writeImageModelCatalogConfig(t)
+	opts, err := buildOptions([]string{
+		"--config", cfg,
+		"--prompt", "transparent logo",
+		"--background-mode", "transparent",
+		"--output-format", "jpeg",
+	}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if opts.outputFormat != "png" {
+		t.Fatalf("outputFormat = %q, want png", opts.outputFormat)
+	}
+}
+
+func TestStatusRemainsAvailableWithoutImageModelValidation(t *testing.T) {
+	clearImageModelCatalogEnv(t)
+	cfg := writeImageModelCatalogConfig(t,
+		"IMAGE_STUDIO_IMAGE_MODEL_VALIDATED_AT=",
+		"IMAGE_STUDIO_IMAGE_MODEL_CATALOG_BASE_URL=",
+	)
+	result, err := run([]string{"--status", "--config", cfg}, false)
+	if err != nil {
+		t.Fatalf("status returned error: %v", err)
+	}
+	if !result.OK || result.ValidatedAt != "" || result.BackgroundMode != "standard" {
+		t.Fatalf("status result = %#v", result)
+	}
+}
+
+func TestFailResultMapsStableCatalogAndAlphaErrors(t *testing.T) {
+	catalogResult, _ := failResult(cliOptions{}, fmt.Errorf("%w: refresh required", errImageModelCatalogValidation))
+	if catalogResult.ErrorCode != imageModelCatalogErrorCode || catalogResult.ErrorMessage == "" {
+		t.Fatalf("catalog result = %#v", catalogResult)
+	}
+	alphaResult, _ := failResult(cliOptions{}, fmt.Errorf("%w: opaque", client.ErrInvalidTransparentOutput))
+	if alphaResult.ErrorCode != "invalid_transparent_output" || alphaResult.ErrorMessage == "" {
+		t.Fatalf("alpha result = %#v", alphaResult)
 	}
 }
 

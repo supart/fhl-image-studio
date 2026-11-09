@@ -70,13 +70,19 @@ func buildImagesGenerationPayload(opts Options) map[string]any {
 	if outputFormat == "" {
 		outputFormat = OutputFormat
 	}
+	if NormalizeBackgroundMode(string(opts.BackgroundMode)) == BackgroundModeTransparent {
+		outputFormat = "png"
+	}
 	payload := map[string]any{
 		"model":         model,
-		"prompt":        opts.Prompt,
+		"prompt":        PromptForBackground(opts.Prompt, opts.BackgroundMode),
 		"n":             1,
 		"size":          size,
 		"quality":       quality,
 		"output_format": outputFormat,
+	}
+	if NormalizeBackgroundMode(string(opts.BackgroundMode)) == BackgroundModeTransparent {
+		payload["background"] = "transparent"
 	}
 	if opts.ImagesNewAPICompat || supportsImagesResponseFormat(model, ModeGenerate) {
 		payload["response_format"] = "b64_json"
@@ -226,6 +232,9 @@ func RequestImagesAPIWithPartial(
 	if model == "" {
 		model = ImageModel
 	}
+	if err := ValidateBackgroundMode(model, opts.BackgroundMode); err != nil {
+		return ImageResult{}, err
+	}
 	rawSize := strings.TrimSpace(opts.Size)
 	size := ""
 	if strings.EqualFold(rawSize, "auto") {
@@ -244,6 +253,9 @@ func RequestImagesAPIWithPartial(
 	if outputFormat == "" {
 		outputFormat = OutputFormat
 	}
+	if NormalizeBackgroundMode(string(opts.BackgroundMode)) == BackgroundModeTransparent {
+		outputFormat = "png"
+	}
 	useNewAPICompat := opts.ImagesNewAPICompat
 
 	var (
@@ -257,7 +269,7 @@ func RequestImagesAPIWithPartial(
 		if len(paths) == 0 {
 			return ImageResult{}, errors.New("\u7f16\u8f91\u6a21\u5f0f\u81f3\u5c11\u9700\u8981\u4e00\u5f20 --image")
 		}
-		multipartBuf, mpType, err := buildEditsMultipart(paths, opts.MaskB64, opts.Prompt, model, size, quality, outputFormat, opts.NegativePrompt, opts.Seed, opts.RequestPolicy, normalizePartialImages(opts.PartialImages), useNewAPICompat)
+		multipartBuf, mpType, err := buildEditsMultipartWithBackground(paths, opts.MaskB64, PromptForBackground(opts.Prompt, opts.BackgroundMode), model, size, quality, outputFormat, opts.BackgroundMode, opts.NegativePrompt, opts.Seed, opts.RequestPolicy, normalizePartialImages(opts.PartialImages), useNewAPICompat)
 		if err != nil {
 			return ImageResult{}, err
 		}
@@ -533,6 +545,15 @@ func writeDataURLToTemp(dataURL string) (string, error) {
 func buildEditsMultipart(
 	paths []string, maskB64, prompt, model, size, quality, outputFormat, negativePrompt string, seed int64, requestPolicy RequestPolicy, partialImages int, useNewAPICompat bool,
 ) (*bytes.Buffer, string, error) {
+	return buildEditsMultipartWithBackground(paths, maskB64, prompt, model, size, quality, outputFormat, BackgroundModeStandard, negativePrompt, seed, requestPolicy, partialImages, useNewAPICompat)
+}
+
+func buildEditsMultipartWithBackground(
+	paths []string, maskB64, prompt, model, size, quality, outputFormat string, backgroundMode BackgroundMode, negativePrompt string, seed int64, requestPolicy RequestPolicy, partialImages int, useNewAPICompat bool,
+) (*bytes.Buffer, string, error) {
+	if NormalizeBackgroundMode(string(backgroundMode)) == BackgroundModeTransparent {
+		outputFormat = "png"
+	}
 	buf := &bytes.Buffer{}
 	w := multipart.NewWriter(buf)
 
@@ -567,6 +588,9 @@ func buildEditsMultipart(
 	_ = w.WriteField("quality", quality)
 	if strings.TrimSpace(outputFormat) != "" {
 		_ = w.WriteField("output_format", outputFormat)
+	}
+	if NormalizeBackgroundMode(string(backgroundMode)) == BackgroundModeTransparent {
+		_ = w.WriteField("background", "transparent")
 	}
 	if useNewAPICompat || supportsImagesResponseFormat(model, ModeEdit) {
 		_ = w.WriteField("response_format", "b64_json")

@@ -38,6 +38,7 @@ type InternalHistoryDragItem = Pick<
   | "size"
   | "quality"
   | "outputFormat"
+  | "imageBackgroundMode"
   | "parentId"
   | "createdAt"
   | "seed"
@@ -165,6 +166,7 @@ export function writeInternalHistoryItemDragData(
       size: item.size,
       quality: item.quality,
       outputFormat: item.outputFormat,
+      imageBackgroundMode: item.imageBackgroundMode,
       parentId: item.parentId,
       createdAt: item.createdAt,
       seed: item.seed,

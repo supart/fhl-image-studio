@@ -29,6 +29,9 @@ type CLIConfigSyncInput struct {
 	Quality            string `json:"quality"`
 	Size               string `json:"size"`
 	PartialImages      int    `json:"partialImages"`
+	BackgroundMode     string `json:"backgroundMode"`
+	ValidatedAt        string `json:"validatedAt"`
+	CatalogBaseURL     string `json:"catalogBaseURL"`
 }
 
 type CLIConfigSyncResult struct {
@@ -89,6 +92,9 @@ func (s *Service) SyncCLIConfig(input CLIConfigSyncInput) (CLIConfigSyncResult, 
 		Quality:            cliChoice(input.Quality, []string{"auto", "high", "medium", "low"}, "medium"),
 		Size:               cleanCLIImageSize(input.Size, "1024x1024"),
 		PartialImages:      partialImages,
+		BackgroundMode:     cliChoice(input.BackgroundMode, []string{"standard", "transparent"}, "standard"),
+		ValidatedAt:        cleanCLIEnvValue(input.ValidatedAt, ""),
+		CatalogBaseURL:     cleanCLIEnvValue(input.CatalogBaseURL, ""),
 	})
 	if err := os.MkdirAll(filepath.Dir(path), secureDirMode); err != nil {
 		return CLIConfigSyncResult{}, err
@@ -172,6 +178,9 @@ func renderCLIEnv(input CLIConfigSyncInput) string {
 		"IMAGE_STUDIO_QUALITY=" + input.Quality,
 		"IMAGE_STUDIO_SIZE=" + input.Size,
 		"IMAGE_STUDIO_PARTIAL_IMAGES=" + strconv.Itoa(input.PartialImages),
+		"IMAGE_STUDIO_BACKGROUND_MODE=" + input.BackgroundMode,
+		"IMAGE_STUDIO_IMAGE_MODEL_VALIDATED_AT=" + input.ValidatedAt,
+		"IMAGE_STUDIO_IMAGE_MODEL_CATALOG_BASE_URL=" + input.CatalogBaseURL,
 		`IMAGE_STUDIO_INPUT_DIR=.\input`,
 		`IMAGE_STUDIO_OUTPUT_DIR=.\output`,
 		`IMAGE_STUDIO_RAW_DIR=.\output\log`,

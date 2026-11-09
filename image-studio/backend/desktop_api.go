@@ -154,6 +154,10 @@ func (api *DesktopAPI) ListBatchInputImages(directory string) (BatchInputDirecto
 	return api.service.ListBatchInputImages(allowed)
 }
 
+func (api *DesktopAPI) ListImageModels(opts ListImageModelsOptions) (ListImageModelsResult, error) {
+	return api.service.ListImageModels(opts)
+}
+
 func (api *DesktopAPI) OpenExternalURL(rawURL string) error {
 	return api.service.OpenExternalURL(rawURL)
 }

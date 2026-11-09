@@ -47,7 +47,7 @@ export function MacComposeStyleAndSize({
   setField: (key: string, value: any) => void;
   styleTag: string;
   Seg: (props: { children: React.ReactNode }) => React.ReactNode;
-  SegItem: (props: { active: boolean; onClick: () => void; children: React.ReactNode }) => React.ReactNode;
+  SegItem: (props: { active: boolean; onClick: () => void; disabled?: boolean; title?: string; children: React.ReactNode }) => React.ReactNode;
 }) {
   void batchCount;
   const showTopLevelAspectPicker = mode !== "edit";

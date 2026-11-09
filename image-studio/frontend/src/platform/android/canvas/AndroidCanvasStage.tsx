@@ -56,6 +56,7 @@ export function AndroidCanvasStage() {
     size: useStudioStore.getState().size,
     quality: useStudioStore.getState().quality,
     outputFormat: useStudioStore.getState().outputFormat,
+    imageBackgroundMode: "standard",
     currentImage,
   });
   const visibleBatchSlotCount = Math.max(jobsTotal, batchResults.length + runningJobs.length, batchResults.length + streamPreviewItems.length);

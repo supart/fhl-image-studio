@@ -26,7 +26,12 @@ import {
   upstreamProfileLimitMessage,
 } from "../lib/profiles";
 import { normalizeAPIKeyInput } from "../lib/apiKey";
+import { resolveImageModelValidatedAt } from "../lib/profileImageModelValidation.ts";
 import { syncCLIConfigQuietly, type CLIConfigSyncInput } from "../lib/cliConfigSync";
+import {
+  imageModelIsValidated,
+  loadImageModelCatalog,
+} from "../lib/fhlImageModels";
 import { isOfficialFHLProfile, ProviderPolicy } from "../lib/providerPolicy";
 import { cleanBaseURL } from "../lib/security";
 import { normalizeConcurrencyLimit, patchWorkspaceRuntime } from "./workspaceRuntime";
@@ -81,7 +86,7 @@ export function activeProfileRuntimePatch(
     requestPolicy: "openai",
     baseURL: FHL_BASE_URL,
     textModelID: apiMode === "responses" ? FHL_TEXT_MODEL_ID : profile.textModelID,
-    imageModelID: FHL_IMAGE_MODEL_ID,
+    imageModelID: profile.imageModelID || FHL_IMAGE_MODEL_ID,
     imagesNewAPICompat: apiMode === "images" && profile.imagesNewAPICompat === true,
   };
 }
@@ -91,6 +96,8 @@ function cliConfigFromProfileState(
   profile: UpstreamProfile,
   apiKey: string,
 ): CLIConfigSyncInput {
+  const catalog = loadImageModelCatalog(profile.baseURL);
+  const modelIsValidated = imageModelIsValidated(profile, catalog);
   return {
     apiKey,
     baseURL: profile.baseURL,
@@ -103,6 +110,9 @@ function cliConfigFromProfileState(
     quality: state.quality,
     size: state.size,
     partialImages: 1,
+    backgroundMode: state.imageBackgroundMode,
+    validatedAt: modelIsValidated ? String(profile.imageModelValidatedAt) : "",
+    catalogBaseURL: modelIsValidated ? (catalog?.baseURL || "") : "",
   };
 }
 
@@ -115,6 +125,7 @@ export function createProfileActions(store: StateAdapter) {
       requestPolicy?: RequestPolicy;
       textModelID?: string;
       imageModelID?: string;
+      imageModelValidatedAt?: number;
       concurrencyLimit?: number;
       continuousPoolEnabled?: boolean;
       fhlImagesPoolSlot?: number;
@@ -144,6 +155,9 @@ export function createProfileActions(store: StateAdapter) {
         baseURL,
         textModelID: (input.textModelID ?? "").trim(),
         imageModelID: (input.imageModelID ?? "").trim(),
+        imageModelValidatedAt: Number.isFinite(Number(input.imageModelValidatedAt)) && Number(input.imageModelValidatedAt) > 0
+          ? Math.floor(Number(input.imageModelValidatedAt))
+          : undefined,
         concurrencyLimit: fhlImagesPoolSlot !== undefined
           ? FHL_IMAGES_POOL_SLOT_CONCURRENCY_LIMIT
           : normalizeConcurrencyLimit(input.concurrencyLimit ?? DEFAULT_CONCURRENCY_LIMIT),
@@ -199,6 +213,18 @@ export function createProfileActions(store: StateAdapter) {
             ?? (patch.apiKey !== undefined ? patch.apiKey : current.fhlImagesPoolKeyHint),
           )
         : undefined;
+      const nextImageModelID = patch.imageModelID !== undefined
+        ? patch.imageModelID.trim()
+        : current.imageModelID;
+      const modelChanged = nextImageModelID !== current.imageModelID;
+      const providerChanged = nextApiMode !== current.apiMode || nextBaseURL !== current.baseURL;
+      let keyChanged = false;
+      let normalizedPatchKey = "";
+      if (patch.apiKey !== undefined) {
+        normalizedPatchKey = normalizeAPIKeyInput(patch.apiKey);
+        const existingKey = await GetStoredAPIKey(keyringUserFor(id)).catch(() => "");
+        keyChanged = normalizeAPIKeyInput(existingKey) !== normalizedPatchKey;
+      }
       const rawNext: UpstreamProfile = {
         ...current,
         name: patch.name !== undefined ? patch.name.trim() : current.name,
@@ -206,7 +232,12 @@ export function createProfileActions(store: StateAdapter) {
         requestPolicy: patch.requestPolicy ?? current.requestPolicy,
         baseURL: nextBaseURL,
         textModelID: patch.textModelID !== undefined ? patch.textModelID.trim() : current.textModelID,
-        imageModelID: patch.imageModelID !== undefined ? patch.imageModelID.trim() : current.imageModelID,
+        imageModelID: nextImageModelID,
+        imageModelValidatedAt: resolveImageModelValidatedAt(
+          patch,
+          current.imageModelValidatedAt,
+          modelChanged || providerChanged || keyChanged,
+        ),
         concurrencyLimit: nextFHLImagesPoolSlot !== undefined
           ? FHL_IMAGES_POOL_SLOT_CONCURRENCY_LIMIT
           : patch.concurrencyLimit !== undefined
@@ -239,7 +270,7 @@ export function createProfileActions(store: StateAdapter) {
       persistProfiles(nextList);
       store.setState({ profiles: nextList });
       if (patch.apiKey !== undefined) {
-        try { await SetStoredAPIKey(keyringUserFor(id), normalizeAPIKeyInput(patch.apiKey)); }
+        try { await SetStoredAPIKey(keyringUserFor(id), normalizedPatchKey); }
         catch (e: any) {
           if (typeof console !== "undefined") console.error("写入 keyring 失败", e);
         }

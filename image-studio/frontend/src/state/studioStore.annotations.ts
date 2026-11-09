@@ -448,6 +448,7 @@ export function createAnnotationActions(
           size: `${composite.outputWidth}x${composite.outputHeight}` as HistoryItem["size"],
           quality: current.quality,
           outputFormat: "png",
+          imageBackgroundMode: current.imageBackgroundMode,
           parentId: current.id,
           createdAt: Date.now(),
           savedPath,

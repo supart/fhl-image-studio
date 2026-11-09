@@ -2,6 +2,7 @@ import {
   normalizeBaseURL as normalizeSharedBaseURL,
 } from "../../../../../shared/kernel/requestModel.js";
 import { validateAPIKeyForHeader } from "../../lib/apiKey.ts";
+import { redactCredentialText } from "../../lib/credentialRedaction.ts";
 import { normalizeProviderBaseURL, ProviderPolicy } from "../../lib/providerPolicy.ts";
 import {
   browserStoredAPIKey,
@@ -20,6 +21,8 @@ import {
   unsupportedMessage,
 } from "./hostContext.ts";
 import type {
+  ImageModelDescriptorLike,
+  ListImageModelsResultLike,
   ProbeUpstreamOptionsLike,
   ProbeUpstreamResultLike,
 } from "./hostTypes.ts";
@@ -50,8 +53,8 @@ function normalizeProbeBaseURL(
   return normalized;
 }
 
-function summarizeProbeBody(raw: string): string {
-  return raw
+function summarizeProbeBody(raw: string, secrets: readonly string[] = []): string {
+  return redactCredentialText(raw, secrets)
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 260);
@@ -80,6 +83,128 @@ function normalizeProbeResult(value: ProbeUpstreamResultLike | null | undefined)
     ? Math.max(0, Math.floor(Number(value?.modelCount)))
     : models.length;
   return { modelCount, models };
+}
+
+const IMAGE_GENERATION_MARKER = /(?:image[_ -]?(?:generation|edit(?:ing)?)|images\/(?:generations|edits))/i;
+
+function metadataHasMarker(value: unknown, depth = 0): boolean {
+  if (depth > 6) return false;
+  if (typeof value === "string") return IMAGE_GENERATION_MARKER.test(value);
+  if (Array.isArray(value)) return value.some((entry) => metadataHasMarker(entry, depth + 1));
+  if (!value || typeof value !== "object") return false;
+  return Object.entries(value as Record<string, unknown>).some(([key, entry]) => (
+    (IMAGE_GENERATION_MARKER.test(key) && entry !== false)
+    || metadataHasMarker(entry, depth + 1)
+  ));
+}
+
+function metadataHasImageOutput(value: unknown, depth = 0): boolean {
+  if (depth > 6) return false;
+  if (metadataHasMarker(value, depth)) return true;
+  if (typeof value === "string") return /^(?:image|images)$/i.test(value.trim());
+  if (Array.isArray(value)) return value.some((entry) => metadataHasImageOutput(entry, depth + 1));
+  if (!value || typeof value !== "object") return false;
+  return Object.entries(value as Record<string, unknown>).some(([key, entry]) => (
+    (/^(?:image|images)$/i.test(key) && entry !== false)
+    || metadataHasImageOutput(entry, depth + 1)
+  ));
+}
+
+function metadataHasImageType(value: unknown): boolean {
+  if (metadataHasMarker(value)) return true;
+  return typeof value === "string" && /^(?:image|image[_-]model)$/i.test(value.trim());
+}
+
+function metadataDeclaresNonImageType(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  return /^(?:text|text[_-]model|language[_-]model|chat|embedding|audio|speech|moderation|rerank)$/i.test(value.trim());
+}
+
+function firstBoolean(item: Record<string, unknown>, ...keys: string[]): boolean | undefined {
+  for (const key of keys) {
+    if (typeof item[key] === "boolean") return item[key] as boolean;
+  }
+  return undefined;
+}
+
+/** Converts provider metadata to the small, persistence-safe catalog shape. */
+export function normalizeImageModelDescriptor(value: unknown): ImageModelDescriptorLike | null {
+  if (typeof value === "string") {
+    const id = value.trim();
+    return id ? { id } : null;
+  }
+  if (!value || typeof value !== "object") return null;
+  const item = value as Record<string, unknown>;
+  const id = typeof item.id === "string" ? item.id.trim() : "";
+  if (!id) return null;
+  const declaredImageCapable = firstBoolean(item, "imageCapable", "image_capable");
+  const metadataImageCapable = [item.type, item.model_type].some(metadataHasImageType)
+    || [item.output_modalities, item.output_types, item.output_type].some(metadataHasImageOutput)
+    || [item.capabilities, item.endpoints, item.supported_endpoints, item.modalities, item.modality].some(metadataHasMarker);
+  const metadataInputOnlyImage = !metadataImageCapable
+    && [item.input_modalities, item.input_modality, item.input_types, item.input_type].some(metadataHasImageOutput);
+  const metadataNonImage = [item.type, item.model_type].some(metadataDeclaresNonImageType);
+  const imageCapable = declaredImageCapable
+    ?? (metadataImageCapable ? true : metadataNonImage || metadataInputOnlyImage ? false : undefined);
+  const supportsGenerations = firstBoolean(item, "supportsGenerations", "supports_generations");
+  const supportsEdits = firstBoolean(item, "supportsEdits", "supports_edits");
+  const supportsTransparency = firstBoolean(item, "supportsTransparency", "supports_transparency");
+  return {
+    id,
+    ...(imageCapable !== undefined ? { imageCapable } : {}),
+    ...(supportsGenerations !== undefined ? { supportsGenerations } : {}),
+    ...(supportsEdits !== undefined ? { supportsEdits } : {}),
+    ...(supportsTransparency !== undefined ? { supportsTransparency } : {}),
+  };
+}
+
+function normalizeImageModelResult(value: ListImageModelsResultLike | null | undefined): ListImageModelsResultLike {
+  const raw = Array.isArray(value?.models) ? value.models : [];
+  const seen = new Set<string>();
+  const models: ImageModelDescriptorLike[] = [];
+  for (const item of raw) {
+    const normalized = normalizeImageModelDescriptor(item);
+    if (!normalized || seen.has(normalized.id)) continue;
+    if (Array.from(normalized.id).length > 128 || /\p{Cc}/u.test(normalized.id)) continue;
+    seen.add(normalized.id);
+    models.push(normalized);
+  }
+  const count = Number(value?.modelCount);
+  return {
+    modelCount: Number.isFinite(count) ? Math.max(0, Math.floor(count)) : models.length,
+    models,
+  };
+}
+
+async function listImageModelsFromBrowser(
+  baseURL: string,
+  apiKey: string,
+  proxyMode = "system",
+  proxyURL = "",
+  signal?: AbortSignal,
+): Promise<ListImageModelsResultLike> {
+  void proxyMode;
+  void proxyURL;
+  const normalizedBaseURL = normalizeProbeBaseURL(baseURL, "images");
+  const headerAPIKey = validateAPIKeyForHeader(apiKey);
+  if (!normalizedBaseURL) throw new Error("BASE_URL 不能为空");
+  const response = await fetch(`${normalizedBaseURL}/v1/models`, {
+    method: "GET",
+    headers: { Authorization: `Bearer ${headerAPIKey}`, Accept: "application/json" },
+    signal,
+  });
+  const raw = await response.text();
+  if (new TextEncoder().encode(raw).byteLength > UPSTREAM_PROBE_MAX_BODY_BYTES) {
+    throw new Error("上游 /v1/models 响应超过 1 MiB 限制");
+  }
+  if (!response.ok) {
+    const summary = summarizeProbeBody(raw, [headerAPIKey]);
+    throw new Error(summary ? `上游 /v1/models 返回 ${response.status}: ${summary}` : `上游 /v1/models 返回 ${response.status}`);
+  }
+  let parsed: any;
+  try { parsed = JSON.parse(raw); } catch { throw new Error("上游 /v1/models 返回的 JSON 无效"); }
+  if (!Array.isArray(parsed?.data)) throw new Error("上游 /v1/models 响应缺少 data 数组");
+  return normalizeImageModelResult({ modelCount: parsed.data.length, models: parsed.data });
 }
 
 function fallbackAPIMartProbeBaseURL(baseURL: string): string {
@@ -128,7 +253,7 @@ async function probeUpstreamFromBrowser(
     throw new Error("上游 /v1/models 响应超过 1 MiB 限制");
   }
   if (!response.ok) {
-    const summary = summarizeProbeBody(raw);
+    const summary = summarizeProbeBody(raw, [headerAPIKey]);
     throw new Error(summary ? `上游 /v1/models 返回 ${response.status}: ${summary}` : `上游 /v1/models 返回 ${response.status}`);
   }
   let parsed: any;
@@ -164,7 +289,7 @@ async function probeAPIMartFromBrowser(
       signal: apimartProbeSignal(signal),
     });
     const raw = await response.text();
-    const summary = summarizeProbeBody(raw);
+    const summary = summarizeProbeBody(raw, [headerAPIKey]);
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) {
         throw new Error(summary ? `APIMart API Key 无效或未授权 (${response.status}): ${summary}` : `APIMart API Key 无效或未授权 (${response.status})`);
@@ -188,7 +313,8 @@ async function probeAPIMartFromBrowser(
           : typeof parsed?.error?.message === "string"
             ? parsed.error.message
             : "";
-      throw new Error(message ? `APIMart /v1/balance 返回失败: ${message}` : "APIMart /v1/balance 返回 success:false");
+      const safeMessage = redactCredentialText(message, [headerAPIKey]);
+      throw new Error(safeMessage ? `APIMart /v1/balance 返回失败: ${safeMessage}` : "APIMart /v1/balance 返回 success:false");
     }
   };
   try {
@@ -335,4 +461,29 @@ export async function probeCurrentUpstream(
     return probeUpstreamFromBrowser(baseURL, apiKey, signal);
   }
   throw new Error(unsupportedMessage("ProbeUpstream"));
+}
+
+/**
+ * Image-model discovery deliberately has its own host method and result shape.
+ * The text-model picker must not accidentally reuse this path (or its key).
+ */
+export async function listImageModelsFromUpstream(
+  baseURL: string,
+  apiKey: string,
+  proxyMode = "system",
+  proxyURL = "",
+  signal?: AbortSignal,
+): Promise<ListImageModelsResultLike> {
+  if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+  const options: ProbeUpstreamOptionsLike = { baseURL, apiKey, proxyMode, proxyURL };
+  if (hasServiceMethod("ListImageModels")) {
+    return normalizeImageModelResult(await invokeService<ListImageModelsResultLike>(unsupportedMessage, "ListImageModels", options));
+  }
+  if (canInvokeAndroidMethod("ListImageModels")) {
+    return normalizeImageModelResult(await invokeAndroid<ListImageModelsResultLike>(unsupportedMessage, "ListImageModels", options));
+  }
+  if (detectHostKind() === "browser") {
+    return listImageModelsFromBrowser(baseURL, apiKey, proxyMode, proxyURL, signal);
+  }
+  throw new Error(unsupportedMessage("ListImageModels"));
 }

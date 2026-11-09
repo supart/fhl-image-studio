@@ -133,6 +133,7 @@ export function AndroidCanvasWorkspace() {
         mode: "edit",
         size: "auto",
         quality: "medium",
+        imageBackgroundMode: "standard",
         createdAt: Date.now(),
         savedPath: res.path,
       };

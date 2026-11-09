@@ -11,7 +11,7 @@ function blockFor(name) {
   return match?.[0] ?? "";
 }
 
-test("manual retry rebuilds the request from the currently active API profile", () => {
+test("manual retry preserves an available original task snapshot and otherwise uses the active API profile", () => {
   assert.match(storeSource, /function retrySubmitContextFromState/);
   assert.match(storeSource, /const apiMode = effectiveAPIModeForSubmit\(state, activeProfile, activeProfile\?\.apiMode \?\? state\.apiMode\)/);
   assert.match(storeSource, /const activeProfileUsesFHLTransport = isOfficialFHLTransportProfile\([\s\S]+?activeProfile,\s*state\.baseURL,\s*activeProfile\?\.apiMode \?\? state\.apiMode/);
@@ -19,7 +19,9 @@ test("manual retry rebuilds the request from the currently active API profile", 
   assert.match(storeSource, /apiProfileSnapshot: apiProfileSnapshotForSubmit\(activeProfile, state\.activeProfileId\)/);
 
   const retryFailedJob = blockFor("retryFailedJob");
-  assert.match(retryFailedJob, /const retryContext = retrySubmitContextFromState\(s, group\.mode\)/);
+  assert.match(retryFailedJob, /const retryTaskSnapshot = findTaskForJobSlot/);
+  assert.match(retryFailedJob, /const retryContext = retryTaskSnapshot[\s\S]+retryContextFromOriginalTask\(s, retryTaskSnapshot\)[\s\S]+retrySubmitContextFromState\(s, group\.mode\)/);
+  assert.match(retryFailedJob, /const retryAPIKey = retryTaskSnapshot[\s\S]+apiKeyForProfileOrState\(s, retryTaskSnapshot\.apiProfileId\)/);
   assert.match(retryFailedJob, /size: retrySize/);
   assert.match(retryFailedJob, /apiMode: retryContext\.apiMode/);
   assert.match(retryFailedJob, /\.\.\.retryContext\.apiProfileSnapshot/);

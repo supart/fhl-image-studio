@@ -1113,6 +1113,7 @@ export function PanoramaViewerModal() {
       size: sizeValueFromDimensions(exported.width, exported.height),
       quality: item!.quality,
       outputFormat: "png",
+      imageBackgroundMode: item!.imageBackgroundMode,
       createdAt: Date.now(),
       parentId: item!.savedPath,
       width: exported.width,

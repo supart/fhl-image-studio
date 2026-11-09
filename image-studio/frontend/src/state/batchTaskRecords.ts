@@ -36,6 +36,7 @@ export type BatchTaskCreateInput = {
   autoAspectResolution?: BatchProcessAutoAspectResolution;
   quality: QualityValue;
   outputFormat: OutputFormatValue;
+  imageBackgroundMode?: "standard" | "transparent";
   requestPolicy?: RequestPolicy;
   imagesNewAPICompat?: boolean;
   textModelID?: string;
@@ -107,6 +108,7 @@ export function createBatchTaskRecord(input: BatchTaskCreateInput): BatchTaskRec
     autoAspectResolution: normalizeTaskAutoAspectResolution(input.autoAspectResolution),
     quality: input.quality,
     outputFormat: input.outputFormat,
+    imageBackgroundMode: input.imageBackgroundMode === "transparent" ? "transparent" : "standard",
     requestPolicy: input.requestPolicy,
     imagesNewAPICompat: input.imagesNewAPICompat,
     textModelID: input.textModelID,
@@ -181,6 +183,7 @@ export function minimalHistoryItemFromBatchTask(task: BatchTaskRecord): HistoryI
     size: task.size,
     quality: task.quality,
     outputFormat: task.outputFormat,
+    imageBackgroundMode: task.imageBackgroundMode,
     createdAt: task.updatedAt || task.createdAt,
     seed: task.seed,
     negativePrompt: task.negativePrompt,
@@ -407,6 +410,11 @@ export function updateTasksFromJobGroup(
       apiProfileName: group.apiProfileName || task.apiProfileName,
       fhlImagesPoolSlot: normalizeFHLImagesPoolSlot(group.fhlImagesPoolSlot)
         ?? normalizeFHLImagesPoolSlot(task.fhlImagesPoolSlot),
+      imageBackgroundMode: group.imageBackgroundMode === "transparent"
+        ? "transparent"
+        : group.imageBackgroundMode === "standard"
+          ? "standard"
+          : task.imageBackgroundMode === "transparent" ? "transparent" : "standard",
       runId: group.runId || task.runId,
       launchState: undefined,
       launchStartedAt: undefined,

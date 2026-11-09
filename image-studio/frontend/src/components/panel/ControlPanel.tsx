@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Compass, RotateCcw } from "lucide-react";
 import { useStudioStore } from "../../state/studioStore";
 import { isRetryableBatchTask } from "../../state/batchTaskRecords";
@@ -9,6 +9,7 @@ import { AndroidPadComposePanel } from "../../platform/android/AndroidPadCompose
 import { Modal } from "../common/Modal";
 import { RawResponseModal } from "../history/RawResponseModal";
 import { DesktopAdvancedPanel } from "./DesktopAdvancedPanel";
+import { AdvancedImageBackgroundField } from "./AdvancedParameterBlocks";
 import { ErrorNotice } from "./ErrorNotice";
 import { DesktopComposeSections } from "./DesktopComposeSections";
 import { MacAdvancedPanel } from "./MacAdvancedPanel";
@@ -16,6 +17,13 @@ import { MacComposePanel } from "./MacComposePanel";
 import { PanoramaStudioEntryModal } from "../panorama/PanoramaStudioEntryModal";
 import { resolvePromptTextCapability } from "../../lib/promptTextProfiles";
 import { mapFHLImagesProfilesToPoolSlots } from "../../lib/profiles";
+import {
+  imageModelIsValidated,
+  imageModelSupportsTransparency,
+  loadImageModelCatalog,
+  shouldFallbackToStandardBackground,
+} from "../../lib/fhlImageModels";
+import { isOfficialFHLProfile } from "../../lib/providerPolicy";
 import { QUALITY_TIERS, STYLE_CHIPS } from "./panelOptions";
 import { PromptEditorSection } from "./PromptEditorSection";
 import { Section, Seg, SegItem } from "./panelChrome";
@@ -108,7 +116,7 @@ function PanoramaStudioEntryButton({
 export function ControlPanel() {
   const {
     apiKey, mode, promptPrefix, prompt, optimizationGuidance, negativePrompt, size, quality, seed, styleTag,
-    outputFormat, batchCount, continuousGenerateTest, fhlPoolPerAPIConcurrencyLimit, fhlPoolEffectiveConcurrencyByProfileId,
+    outputFormat, imageBackgroundMode, batchCount, continuousGenerateTest, fhlPoolPerAPIConcurrencyLimit, fhlPoolEffectiveConcurrencyByProfileId,
     sources, currentImage, reversePromptImage, editSourceMode, batchProcess,
     errorMessage, errorRawPath, isRunning, runningJobs, lastPayload, isTestingKey, isOptimizingPrompt, isReversingPrompt,
     apiMode, requestPolicy, baseURL, textModelID, profiles, activeProfileId, imageModelID, fhlTextAPIConfigured, fhlTextAPIModelID,
@@ -129,6 +137,31 @@ export function ControlPanel() {
   const [customConcurrency, setCustomConcurrency] = useState("");
   const [panoramaStudioOpen, setPanoramaStudioOpen] = useState(false);
   const { isAndroid, isAndroidPhone, isAndroidPad, isMac, isWindows, usesAndroidUI, usesAppleUI, usesFluentUI } = usePlatform();
+  const activeProfile = profiles.find((profile) => profile.id === activeProfileId);
+  const activeImageModelCatalog = activeProfile
+    ? loadImageModelCatalog(activeProfile.baseURL)
+    : null;
+  const activeImageModelValidated = imageModelIsValidated(activeProfile, activeImageModelCatalog);
+  const activeFHLImageProfile = isOfficialFHLProfile(activeProfile, { apiMode, baseURL });
+  const transparentAvailable = !isAndroid
+    && activeFHLImageProfile
+    && (apiMode === "images" || apiMode === "responses")
+    && activeImageModelValidated
+    && imageModelSupportsTransparency(activeImageModelCatalog, imageModelID);
+  const transparentUnavailableReason = isAndroid
+    ? "透明 PNG 本批仅支持 Windows、macOS 和浏览器桌面入口。"
+    : !activeFHLImageProfile || (apiMode !== "images" && apiMode !== "responses")
+    ? "透明 PNG 仅对已配置的 FHL Images/Responses 生图模型开放。"
+    : !activeImageModelCatalog
+      ? "透明模式需先拉取并验证 FHL Images 生图模型。"
+      : !activeImageModelValidated
+        ? "当前生图模型尚未验证，请先拉取并选择精确模型 ID。"
+        : "当前模型不支持透明 PNG；请选择 gpt-image-2.5-flare 或 gpt-image-2.5-sunburst。";
+  useEffect(() => {
+    if (!shouldFallbackToStandardBackground(imageBackgroundMode, transparentAvailable)) return;
+    setField("imageBackgroundMode", "standard");
+    pushToast(`${transparentUnavailableReason} 已切回普通图像。`, "warn", 5200);
+  }, [imageBackgroundMode, pushToast, setField, transparentAvailable, transparentUnavailableReason]);
 
   if (isAndroidPhone) {
     return <AndroidPhoneComposePanel />;
@@ -154,7 +187,6 @@ export function ControlPanel() {
     fhlTextAPIModelID,
   });
   const activeStyleLabel = STYLE_CHIPS.find((item) => item.id === styleTag)?.label ?? styleTag;
-  const activeProfile = profiles.find((profile) => profile.id === activeProfileId);
   const activeWorkspace = workspaces.find((workspace) => workspace.id === activeWorkspaceId);
   const activeBatchTasks = (activeWorkspace?.batchTaskIds ?? [])
     .map((id) => batchTasksById[id])
@@ -481,6 +513,21 @@ export function ControlPanel() {
         {isMac && (
           <div className="mt-3">
             <div className="mb-2 text-[11px] uppercase tracking-[0.12em] text-zinc-400 dark:text-zinc-500">模式</div>
+            <div className="mb-3">
+              <div className="mb-2 text-[11px] uppercase tracking-[0.08em] text-zinc-400 dark:text-zinc-500">输出背景</div>
+              <AdvancedImageBackgroundField
+                imageBackgroundMode={imageBackgroundMode}
+                transparentAvailable={transparentAvailable}
+                transparentUnavailableReason={transparentUnavailableReason}
+                onChange={(value) => {
+                  setField("imageBackgroundMode", value);
+                  if (value === "transparent") setField("outputFormat", "png");
+                }}
+                Seg={Seg}
+                SegItem={SegItem}
+                noteClassName="text-[10px] leading-4 text-zinc-500 dark:text-zinc-400"
+              />
+            </div>
             <ModeSwitch
               mode={mode}
               onChange={(nextMode) => setField("mode", nextMode)}
@@ -512,6 +559,21 @@ export function ControlPanel() {
 
       {!isMac && (
         <Section label="模式">
+          <div className="mb-3">
+            <div className="mb-2 text-[11px] uppercase tracking-[0.08em] text-zinc-400 dark:text-zinc-500">输出背景</div>
+            <AdvancedImageBackgroundField
+              imageBackgroundMode={imageBackgroundMode}
+              transparentAvailable={transparentAvailable}
+              transparentUnavailableReason={transparentUnavailableReason}
+              onChange={(value) => {
+                setField("imageBackgroundMode", value);
+                if (value === "transparent") setField("outputFormat", "png");
+              }}
+              Seg={Seg}
+              SegItem={SegItem}
+              noteClassName="text-[10px] leading-4 text-zinc-500 dark:text-zinc-400"
+            />
+          </div>
           <ModeSwitch
             mode={mode}
             onChange={(nextMode) => setField("mode", nextMode)}
@@ -684,6 +746,7 @@ export function ControlPanel() {
           advancedSummary={advancedSummary}
           negativePrompt={negativePrompt}
           outputFormat={outputFormat}
+          imageBackgroundMode={imageBackgroundMode}
           seed={seed}
           setAdvancedOpen={setAdvancedOpen}
           setField={setField as any}
@@ -695,6 +758,7 @@ export function ControlPanel() {
           advancedOpen={advancedOpen}
           negativePrompt={negativePrompt}
           outputFormat={outputFormat}
+          imageBackgroundMode={imageBackgroundMode}
           seed={seed}
           setAdvancedOpen={setAdvancedOpen}
           setField={setField as any}

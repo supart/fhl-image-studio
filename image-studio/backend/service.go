@@ -626,6 +626,10 @@ func (s *Service) executeJob(ctx context.Context, jobID string, opts GenerateOpt
 	if apiMode == "" {
 		apiMode = client.APIModeResponses
 	}
+	backgroundMode := opts.effectiveBackgroundMode()
+	if client.NormalizeBackgroundMode(backgroundMode) == client.BackgroundModeTransparent {
+		opts.OutputFormat = "png"
+	}
 
 	clientOpts := client.Options{
 		APIKey:             opts.APIKey,
@@ -634,6 +638,7 @@ func (s *Service) executeJob(ctx context.Context, jobID string, opts GenerateOpt
 		Size:               opts.Size,
 		Quality:            opts.Quality,
 		OutputFormat:       opts.OutputFormat,
+		BackgroundMode:     client.BackgroundMode(backgroundMode),
 		MaskB64:            opts.MaskB64,
 		Seed:               opts.Seed,
 		NegativePrompt:     opts.NegativePrompt,
@@ -783,6 +788,11 @@ func (s *Service) executeJob(ctx context.Context, jobID string, opts GenerateOpt
 	if result.SourceEvent == "partial" {
 		return executionErrorWithRaw(errors.New(finalImageRequiredMessage), rawPath)
 	}
+	if client.NormalizeBackgroundMode(backgroundMode) == client.BackgroundModeTransparent {
+		if err := client.ValidateTransparentPNGBase64(result.ImageB64); err != nil {
+			return executionErrorWithRaw(err, rawPath)
+		}
+	}
 
 	imageName := buildImageName(mode, opts.Prompt, timestamp, opts.OutputFormat)
 	savedPath := filepath.Join(imagesDir, imageName)
@@ -878,7 +888,10 @@ func (s *Service) emitError(jobID string, err error) {
 	if s.isE2EOnly() {
 		s.appendRuntimeLog("job error job=%s error=%v", jobID, err)
 	}
-	s.emitJobEventUnlessCancelled(jobID, "error:"+jobID, ErrorPayload{Message: err.Error()})
+	s.emitJobEventUnlessCancelled(jobID, "error:"+jobID, ErrorPayload{
+		Message:   err.Error(),
+		ErrorCode: generationErrorCode(err),
+	})
 }
 
 // emitErrorWithRaw 跟 emitError 一样,但额外带上原始响应日志的绝对路径,
@@ -894,9 +907,17 @@ func (s *Service) emitErrorWithRaw(jobID string, err error, rawPath string) {
 		s.appendRuntimeLog("job error job=%s raw=%s error=%v", jobID, abs, err)
 	}
 	s.emitJobEventUnlessCancelled(jobID, "error:"+jobID, ErrorPayload{
-		Message: err.Error(),
-		RawPath: abs,
+		Message:   err.Error(),
+		ErrorCode: generationErrorCode(err),
+		RawPath:   abs,
 	})
+}
+
+func generationErrorCode(err error) string {
+	if errors.Is(err, client.ErrInvalidTransparentOutput) {
+		return "invalid_transparent_output"
+	}
+	return ""
 }
 
 func normaliseAPIMode(mode string) string {

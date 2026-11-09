@@ -131,6 +131,7 @@ export async function materializeCompareSourceAsHistoryItem(
     size: currentImage.size,
     quality: currentImage.quality,
     outputFormat: currentImage.outputFormat,
+    imageBackgroundMode: currentImage.imageBackgroundMode,
     parentId: resolvedSource.path,
     createdAt: Date.now(),
     savedPath,

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const realWindow = globalThis.window;
@@ -42,6 +43,9 @@ test("syncCLIConfig posts full FHL defaults to local endpoint", async () => {
     quality: "medium",
     size: "1024x1024",
     partialImages: 1,
+    backgroundMode: "standard",
+    validatedAt: "",
+    catalogBaseURL: "",
   });
 });
 
@@ -65,6 +69,9 @@ test("syncCLIConfig forwards APIMart profile fields", async () => {
     quality: "high",
     size: "9:16@2k",
     partialImages: 0,
+    backgroundMode: "standard",
+    validatedAt: "",
+    catalogBaseURL: "",
   });
 
   const body = JSON.parse(captured.options.body);
@@ -82,7 +89,41 @@ test("syncCLIConfig forwards APIMart profile fields", async () => {
     quality: "high",
     size: "9:16@2k",
     partialImages: 0,
+    backgroundMode: "standard",
+    validatedAt: "",
+    catalogBaseURL: "",
   });
+});
+
+test("syncCLIConfig forwards validated transparent image-model metadata", async () => {
+  installWindow("localhost");
+  let captured = null;
+  globalThis.fetch = async (_url, options) => {
+    captured = JSON.parse(options.body);
+    return { ok: true };
+  };
+
+  await sync.syncCLIConfig({
+    imageModelID: "gpt-image-2.5-flare",
+    backgroundMode: "transparent",
+    validatedAt: "1730860000000",
+    catalogBaseURL: "https://www.fhl.mom",
+  });
+
+  assert.equal(captured.imageModelID, "gpt-image-2.5-flare");
+  assert.equal(captured.backgroundMode, "transparent");
+  assert.equal(captured.validatedAt, "1730860000000");
+  assert.equal(captured.catalogBaseURL, "https://www.fhl.mom");
+});
+
+test("Vite CLI env writer preserves validation metadata and background mode", async () => {
+  const source = await readFile(new URL("../vite.config.ts", import.meta.url), "utf8");
+  assert.match(source, /backgroundMode: oneOf\(body\?\.backgroundMode, \["standard", "transparent"\], "standard"\)/);
+  assert.match(source, /validatedAt: cleanEnvValue\(body\?\.validatedAt, ""\)/);
+  assert.match(source, /catalogBaseURL: cleanEnvValue\(body\?\.catalogBaseURL, ""\)/);
+  assert.match(source, /IMAGE_STUDIO_BACKGROUND_MODE=\$\{input\.backgroundMode\}/);
+  assert.match(source, /IMAGE_STUDIO_IMAGE_MODEL_VALIDATED_AT=\$\{input\.validatedAt\}/);
+  assert.match(source, /IMAGE_STUDIO_IMAGE_MODEL_CATALOG_BASE_URL=\$\{input\.catalogBaseURL\}/);
 });
 
 test("syncCLIConfig only runs on local preview hosts", async () => {
@@ -152,5 +193,8 @@ test("syncCLIConfig forwards RunningHub bridge profile without API key", async (
     quality: "medium",
     size: "16:9@1k",
     partialImages: 1,
+    backgroundMode: "standard",
+    validatedAt: "",
+    catalogBaseURL: "",
   });
 });

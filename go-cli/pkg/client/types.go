@@ -2,6 +2,15 @@ package client
 
 import "errors"
 
+// BackgroundMode controls the requested image canvas background. The standard
+// mode intentionally omits the upstream background field for compatibility.
+type BackgroundMode string
+
+const (
+	BackgroundModeStandard    BackgroundMode = "standard"
+	BackgroundModeTransparent BackgroundMode = "transparent"
+)
+
 const (
 	BaseURL              = "" // 不再内置默认上游;调用方必须显式提供 Options.BaseURL
 	TextModel            = "gpt-5.5"
@@ -132,6 +141,11 @@ type Options struct {
 	// Images API 同名字段(JSON 与 multipart 都支持)。落盘时按此值选扩展名。
 	OutputFormat string
 
+	// BackgroundMode is "standard" (default) or "transparent". Transparent
+	// output is restricted to the exact GPT Image 2.5 model IDs that advertise
+	// native alpha support; callers must validate before submitting a request.
+	BackgroundMode BackgroundMode
+
 	// ImageDataURLs holds one or more data: URLs for edit / multi-reference
 	// requests. When non-empty the request switches to "edit" action and each
 	// URL becomes its own input_image content block (in order).
@@ -212,6 +226,11 @@ type ImageResult struct {
 	RevisedPrompt string
 	SourceEvent   string // "final" | "partial" | "json" | "images_api"
 }
+
+// TransparentPromptSuffix is appended exactly once when transparent output is
+// requested. It describes the output contract without rewriting the user's
+// creative prompt.
+const TransparentPromptSuffix = "Output on a fully transparent background with real alpha transparency and clean edges. Do not add a solid backdrop, drawn checkerboard, scenery, or watermark."
 
 type PartialImage struct {
 	ImageB64          string
