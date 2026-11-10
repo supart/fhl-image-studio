@@ -156,7 +156,7 @@ export function ControlPanel() {
       ? "透明模式需先拉取并验证 FHL Images 生图模型。"
       : !activeImageModelValidated
         ? "当前生图模型尚未验证，请先拉取并选择精确模型 ID。"
-        : "当前模型不支持透明 PNG；请选择 gpt-image-2.5-flare 或 gpt-image-2.5-sunburst。";
+        : "当前模型不支持透明 PNG；请选择已验证的 GPT Image 2.5 及以上精确模型。";
   useEffect(() => {
     if (!shouldFallbackToStandardBackground(imageBackgroundMode, transparentAvailable)) return;
     setField("imageBackgroundMode", "standard");

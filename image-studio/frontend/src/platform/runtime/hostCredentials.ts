@@ -149,12 +149,18 @@ export function normalizeImageModelDescriptor(value: unknown): ImageModelDescrip
   const supportsGenerations = firstBoolean(item, "supportsGenerations", "supports_generations");
   const supportsEdits = firstBoolean(item, "supportsEdits", "supports_edits");
   const supportsTransparency = firstBoolean(item, "supportsTransparency", "supports_transparency");
+  const available = firstBoolean(item, "available", "isAvailable", "is_available");
+  const disabledReason = typeof item.disabledReason === "string"
+    ? item.disabledReason.trim().slice(0, 160)
+    : "";
   return {
     id,
     ...(imageCapable !== undefined ? { imageCapable } : {}),
     ...(supportsGenerations !== undefined ? { supportsGenerations } : {}),
     ...(supportsEdits !== undefined ? { supportsEdits } : {}),
     ...(supportsTransparency !== undefined ? { supportsTransparency } : {}),
+    ...(available !== undefined ? { available } : {}),
+    ...(disabledReason ? { disabledReason } : {}),
   };
 }
 
@@ -164,9 +170,10 @@ function normalizeImageModelResult(value: ListImageModelsResultLike | null | und
   const models: ImageModelDescriptorLike[] = [];
   for (const item of raw) {
     const normalized = normalizeImageModelDescriptor(item);
-    if (!normalized || seen.has(normalized.id)) continue;
+    const seenID = normalized?.id.toLowerCase() || "";
+    if (!normalized || seen.has(seenID)) continue;
     if (Array.from(normalized.id).length > 128 || /\p{Cc}/u.test(normalized.id)) continue;
-    seen.add(normalized.id);
+    seen.add(seenID);
     models.push(normalized);
   }
   const count = Number(value?.modelCount);

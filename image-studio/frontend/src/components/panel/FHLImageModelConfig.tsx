@@ -30,7 +30,9 @@ function sourceProfileFor(
   )) ?? null;
 }
 function modelLabel(entry: ImageModelCatalogEntry): string {
-  return `${entry.id}  ·  ${entry.description}`;
+  return entry.available
+    ? `${entry.id}  ·  ${entry.description}`
+    : `${entry.id}  ·  不可用：${entry.disabledReason || "当前 provider 或 API 路由不支持"}`;
 }
 
 export function FHLImageModelConfig({ active }: { active: boolean }) {
@@ -107,7 +109,8 @@ export function FHLImageModelConfig({ active }: { active: boolean }) {
       setSelectedModelID(
         imageModelIsValidated(sourceProfile, nextCatalog) ? currentModelID : "",
       );
-      const message = `已获取 ${nextCatalog.models.length} 个可用生图模型，请选择精确模型 ID。`;
+      const availableCount = nextCatalog.models.filter((entry) => entry.available).length;
+      const message = `已获取 ${nextCatalog.models.length} 个生图模型，其中 ${availableCount} 个当前可用；请选择精确模型 ID。`;
       setSuccessMessage(message);
       pushToast(message, "success", 4200);
     } catch (error: any) {
@@ -121,7 +124,7 @@ export function FHLImageModelConfig({ active }: { active: boolean }) {
   async function handleModelChange(modelID: string) {
     if (!catalog || isSaving || !modelID) return;
     const entry = imageModelCatalogEntry(catalog, modelID);
-    if (!entry) return;
+    if (!entry || !entry.available) return;
     const targets = mapFHLImagesProfilesToPoolSlots(profiles)
       .filter((profile): profile is UpstreamProfile => !!profile);
     if (targets.length === 0) {
@@ -216,7 +219,12 @@ export function FHLImageModelConfig({ active }: { active: boolean }) {
         >
           <option value="">{catalog ? "请选择生图模型" : "请先拉取生图模型"}</option>
           {catalog?.models.map((entry) => (
-            <option key={entry.id} value={entry.id}>{modelLabel(entry)}</option>
+            <option
+              key={entry.id}
+              value={entry.id}
+              disabled={!entry.available}
+              title={entry.available ? entry.description : entry.disabledReason || "当前模型不可用"}
+            >{modelLabel(entry)}</option>
           ))}
         </select>
         <button
@@ -241,7 +249,7 @@ export function FHLImageModelConfig({ active }: { active: boolean }) {
       ) : null}
       {catalog ? (
         <div className="text-[11px] leading-5 text-emerald-700 dark:text-emerald-300" data-testid="fhl-image-model-list-success">
-          已获取 {catalog.models.length} 个生图模型；目录时间 {new Date(catalog.fetchedAt).toLocaleString()}。
+          已获取 {catalog.models.length} 个生图模型，其中 {catalog.models.filter((entry) => entry.available).length} 个可用；目录时间 {new Date(catalog.fetchedAt).toLocaleString()}。
         </div>
       ) : null}
       {errorMessage ? (

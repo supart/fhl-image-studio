@@ -3,7 +3,7 @@ import test from "node:test";
 
 const models = await import("../src/lib/fhlImageModels.ts");
 
-test("image model catalog keeps only the three supported exact IDs", () => {
+test("image model catalog keeps the GPT Image 2 family and disables the fuzzy alias", () => {
   const catalog = models.normalizeImageModelCatalog([
     { id: "gpt-image-2" },
     { id: "gpt-image-2.5-flare" },
@@ -22,9 +22,14 @@ test("image model catalog keeps only the three supported exact IDs", () => {
     "gpt-image-2",
     "gpt-image-2.5-flare",
     "gpt-image-2.5-sunburst",
+    "gpt-image-2.5",
+    "gpt-image-1",
   ]);
   assert.equal(catalog.models[1].supportsTransparency, true);
   assert.equal(catalog.models[2].description, "高精度，适合精细编辑、复杂细节和原生透明 PNG。");
+  assert.equal(catalog.models[3].available, false);
+  assert.match(catalog.models[3].disabledReason, /模糊模型别名/);
+  assert.equal(catalog.models[4].supportsTransparency, false);
   assert.equal(catalog.baseURL, "https://provider.invalid");
   assert.equal(catalog.fetchedAt, 123);
 });

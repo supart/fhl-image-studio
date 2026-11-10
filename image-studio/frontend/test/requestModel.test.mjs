@@ -21,16 +21,19 @@ test("GPT Image capabilities use exact model IDs", () => {
   assert.equal(isGPTImage2Model("gpt-image-2"), true);
   assert.equal(isGPTImage25Model("gpt-image-2.5-flare"), true);
   assert.equal(isGPTImage25Model("gpt-image-2.5-sunburst"), true);
+  assert.equal(isGPTImage25Model("gpt-image-2.6-sunburst"), false);
+  assert.equal(supportsNativeTransparency("gpt-image-2.6-sunburst"), true);
   assert.equal(supportsNativeTransparency("gpt-image-2.5-flare"), true);
   assert.equal(supportsExactImageSize("gpt-image-2.5-sunburst"), true);
   assert.equal(supportsLegacyMultiReference("gpt-image-2"), true);
-  for (const ambiguous of ["gpt-image-2.5", "gpt-image-2.5-custom", "gpt-image-20"]) {
+  for (const ambiguous of ["gpt-image-2.5", "gpt-image-20"]) {
     assert.equal(isGPTImage2Model(ambiguous), false);
     assert.equal(isGPTImage25Model(ambiguous), false);
     assert.equal(supportsNativeTransparency(ambiguous), false);
     assert.equal(supportsExactImageSize(ambiguous), false);
     assert.equal(supportsLegacyMultiReference(ambiguous), false);
   }
+  assert.equal(isGPTImage25Model("gpt-image-2.5-custom"), true);
 });
 
 test("transparent prompt appends once without rewriting user whitespace", () => {

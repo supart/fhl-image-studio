@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-func TestFilterImageModelsUsesExactIDsAndProviderOrderWithinPriority(t *testing.T) {
+func TestFilterImageModelsKeepsGPTImage2FamilyAndDisablesUnsupportedEntries(t *testing.T) {
 	entries := []json.RawMessage{
 		json.RawMessage(`{"id":"gpt-5.6-sol"}`),
 		json.RawMessage(`{"id":"custom-render","type":"image_generation"}`),
@@ -18,6 +18,9 @@ func TestFilterImageModelsUsesExactIDsAndProviderOrderWithinPriority(t *testing.
 		json.RawMessage(`{"id":"gpt-image-2"}`),
 		json.RawMessage(`{"id":"gpt-image-2.5-flare"}`),
 		json.RawMessage(`{"id":"gpt-image-2.5-sunburst"}`),
+		json.RawMessage(`{"id":"gpt-image-2.6-sunburst","supportsTransparency":true}`),
+		json.RawMessage(`{"id":"gpt-image-2.7-preview","supportsGenerations":false}`),
+		json.RawMessage(`{"id":"gpt-image-2.6-embedding"}`),
 		json.RawMessage(`{"id":"gpt-image-2.5-flare"}`),
 		json.RawMessage(`{"id":"GPT-IMAGE-2.5-FLARE"}`),
 		json.RawMessage(`{"id":"imagen-pro"}`),
@@ -29,14 +32,33 @@ func TestFilterImageModelsUsesExactIDsAndProviderOrderWithinPriority(t *testing.
 		json.RawMessage(`{"id":"bad\u0007image"}`),
 	}
 	got := filterImageModels(entries)
-	if len(got) != 3 {
+	if len(got) != 9 {
 		t.Fatalf("got %d models: %#v", len(got), got)
 	}
-	if got[0].ID != "gpt-image-2" || got[1].ID != "gpt-image-2.5-flare" || got[2].ID != "gpt-image-2.5-sunburst" {
-		t.Fatalf("models = %#v, want only the supported exact IDs", got)
+	byID := make(map[string]ImageModelInfo, len(got))
+	for _, model := range got {
+		byID[strings.ToLower(model.ID)] = model
 	}
-	if got[0].SupportsTransparency || got[1].Description == "" {
-		t.Fatalf("supported model capabilities = %#v", got)
+	for _, id := range []string{
+		"custom-render", "gpt-image-2.5", "gpt-image-2", "gpt-image-2.5-flare",
+		"gpt-image-2.5-sunburst", "gpt-image-2.6-sunburst", "gpt-image-2.7-preview",
+		"imagen-pro", "vision-output",
+	} {
+		if _, ok := byID[id]; !ok {
+			t.Fatalf("model %q missing from %#v", id, got)
+		}
+	}
+	if byID["gpt-image-2"].SupportsTransparency || byID["gpt-image-2"].Available == false {
+		t.Fatalf("legacy model capabilities = %#v", byID["gpt-image-2"])
+	}
+	if !byID["gpt-image-2.6-sunburst"].SupportsTransparency || !byID["gpt-image-2.6-sunburst"].Available {
+		t.Fatalf("2.6 model capabilities = %#v", byID["gpt-image-2.6-sunburst"])
+	}
+	if byID["gpt-image-2.5"].Available || byID["gpt-image-2.5"].DisabledReason == "" {
+		t.Fatalf("fuzzy alias should be visible but disabled: %#v", byID["gpt-image-2.5"])
+	}
+	if byID["gpt-image-2.7-preview"].Available || byID["gpt-image-2.7-preview"].DisabledReason == "" {
+		t.Fatalf("provider-disabled model should remain visible: %#v", byID["gpt-image-2.7-preview"])
 	}
 }
 

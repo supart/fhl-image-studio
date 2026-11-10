@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -17,11 +18,8 @@ import (
 
 const imageModelsMaxBody = 1 << 20
 
-var supportedFHLImageModelIDs = map[string]struct{}{
-	"gpt-image-2":            {},
-	"gpt-image-2.5-flare":    {},
-	"gpt-image-2.5-sunburst": {},
-}
+var gptImage2FamilyPattern = regexp.MustCompile(`(?i)^gpt-image-2(?:\.(\d+))?(?:-[a-z0-9][a-z0-9._-]*)?$`)
+var nonImageModelNamePattern = regexp.MustCompile(`(?i)(?:embedding|embed|audio|speech|moderation|rerank|transcri(?:be|ption)|tts|whisper)`)
 
 var imageModelsCredentialPattern = regexp.MustCompile(`(?i)(?:\b(?:sk|msk)-[A-Za-z0-9._-]{4,}\b|\bBearer\s+[^\s,;"']+)`)
 
@@ -32,6 +30,8 @@ type ImageModelInfo struct {
 	SupportsGenerations  bool   `json:"supportsGenerations"`
 	SupportsEdits        bool   `json:"supportsEdits"`
 	SupportsTransparency bool   `json:"supportsTransparency"`
+	Available            bool   `json:"available"`
+	DisabledReason       string `json:"disabledReason,omitempty"`
 }
 
 type ListImageModelsOptions struct {
@@ -129,31 +129,83 @@ func filterImageModels(entries []json.RawMessage) []ImageModelInfo {
 			continue
 		}
 		id, ok := cleanImageModelID(item["id"])
-		if !ok || !isSupportedFHLImageModelID(id) {
+		if !ok {
 			continue
 		}
-		if _, exists := seen[id]; exists {
+		seenID := strings.ToLower(id)
+		if _, exists := seen[seenID]; exists {
 			continue
 		}
 		keyword := imageModelKeywordMatch(id)
 		explicit := explicitImageCapability(item)
-		if declaresImageInput(item) && !explicit {
+		family := isGPTImage2FamilyID(id)
+		if nonImageModelNamePattern.MatchString(id) && !explicit {
 			continue
 		}
-		if !keyword && !explicit {
-			continue
+		if !family {
+			if declaresImageInput(item) && !explicit {
+				continue
+			}
+			if !keyword && !explicit {
+				continue
+			}
+			if knownNonImageModel(id, item) && !explicit {
+				continue
+			}
 		}
-		if knownNonImageModel(id, item) && !explicit {
-			continue
+		seen[seenID] = struct{}{}
+
+		imageCapable := true
+		if declared, ok := booleanField(item, "imageCapable", "image_capable"); ok {
+			imageCapable = declared
+		} else if knownNonImageModel(id, item) || (declaresImageInput(item) && !explicit) {
+			imageCapable = false
 		}
-		seen[id] = struct{}{}
+		supportsGenerations := true
+		if declared, ok := booleanField(item, "supportsGenerations", "supports_generations"); ok {
+			supportsGenerations = declared
+		}
+		supportsEdits := true
+		if declared, ok := booleanField(item, "supportsEdits", "supports_edits"); ok {
+			supportsEdits = declared
+		}
+		available := imageCapable && supportsGenerations
+		disabledReason := ""
+		if declared, ok := booleanField(item, "available", "isAvailable", "is_available"); ok && !declared {
+			available = false
+			disabledReason = "Provider 标记为不可用"
+		}
+		if !imageCapable {
+			available = false
+			disabledReason = "Provider 未声明图像生成能力"
+		} else if !supportsGenerations {
+			available = false
+			disabledReason = "Provider 不支持图像生成"
+		}
+		if strings.EqualFold(id, "gpt-image-2.5") {
+			available = false
+			disabledReason = "不可调用的模糊模型别名"
+		}
+		supportsTransparency := false
+		minor, hasMinor := gptImage2Minor(id)
+		if hasMinor && minor >= 5 {
+			supportsTransparency = true
+			if declared, ok := booleanField(item, "supportsTransparency", "supports_transparency"); ok && !declared {
+				supportsTransparency = false
+			}
+		}
+		if !available {
+			supportsTransparency = false
+		}
 		result = append(result, ImageModelInfo{
 			ID:                   id,
 			Description:          imageModelDescription(id),
-			ImageCapable:         true,
-			SupportsGenerations:  true,
-			SupportsEdits:        true,
-			SupportsTransparency: isNativeTransparentImageModel(id),
+			ImageCapable:         imageCapable,
+			SupportsGenerations:  supportsGenerations,
+			SupportsEdits:        supportsEdits,
+			SupportsTransparency: supportsTransparency,
+			Available:            available,
+			DisabledReason:       disabledReason,
 		})
 	}
 	sort.SliceStable(result, func(i, j int) bool {
@@ -164,9 +216,23 @@ func filterImageModels(entries []json.RawMessage) []ImageModelInfo {
 	return result
 }
 
-func isSupportedFHLImageModelID(id string) bool {
-	_, ok := supportedFHLImageModelIDs[id]
-	return ok
+func isGPTImage2FamilyID(id string) bool {
+	return gptImage2FamilyPattern.MatchString(strings.TrimSpace(id))
+}
+
+func gptImage2Minor(id string) (int, bool) {
+	matches := gptImage2FamilyPattern.FindStringSubmatch(strings.TrimSpace(id))
+	if len(matches) < 2 {
+		return 0, false
+	}
+	if matches[1] == "" {
+		return 0, true
+	}
+	minor, err := strconv.Atoi(matches[1])
+	if err != nil {
+		return 0, false
+	}
+	return minor, true
 }
 
 func cleanImageModelID(value any) (string, bool) {
@@ -207,6 +273,20 @@ func knownNonImageModel(id string, item map[string]any) bool {
 		}
 	}
 	return false
+}
+
+func booleanField(item map[string]any, keys ...string) (bool, bool) {
+	for _, key := range keys {
+		value, ok := item[key]
+		if !ok {
+			continue
+		}
+		declared, ok := value.(bool)
+		if ok {
+			return declared, true
+		}
+	}
+	return false, false
 }
 
 func explicitImageCapability(item map[string]any) bool {
@@ -328,12 +408,8 @@ func summarizeImageModelsError(body []byte, apiKey string) string {
 }
 
 func isNativeTransparentImageModel(id string) bool {
-	switch strings.ToLower(id) {
-	case "gpt-image-2.5-flare", "gpt-image-2.5-sunburst":
-		return true
-	default:
-		return false
-	}
+	minor, ok := gptImage2Minor(id)
+	return ok && minor >= 5 && !strings.EqualFold(strings.TrimSpace(id), "gpt-image-2.5")
 }
 
 func imageModelDescription(id string) string {

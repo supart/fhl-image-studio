@@ -141,8 +141,8 @@ export function AdvancedImageBackgroundField({
       </Seg>
       <p className={`mt-1 ${noteClassName}`}>
         {transparentAvailable
-          ? "透明模式要求已验证的 GPT Image 2.5 Flare/Sunburst，并保留真实 Alpha。"
-          : transparentUnavailableReason || "透明模式需先拉取并验证 GPT Image 2.5 Flare 或 Sunburst。"}
+          ? "透明模式要求已验证的 GPT Image 2.5 及以上精确模型，并保留真实 Alpha。"
+          : transparentUnavailableReason || "透明模式需先拉取并验证 GPT Image 2.5 及以上精确模型。"}
       </p>
     </>
   );

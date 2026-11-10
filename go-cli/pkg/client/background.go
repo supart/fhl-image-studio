@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"image/png"
+	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -18,15 +20,32 @@ func NormalizeBackgroundMode(value string) BackgroundMode {
 	return BackgroundModeStandard
 }
 
-// SupportsNativeTransparency is deliberately exact. In particular,
-// gpt-image-2.5 is not a callable model ID and must never be treated as one.
-func SupportsNativeTransparency(modelID string) bool {
-	switch strings.ToLower(strings.TrimSpace(modelID)) {
-	case "gpt-image-2.5-flare", "gpt-image-2.5-sunburst":
-		return true
-	default:
-		return false
+var gptImage2FamilyPattern = regexp.MustCompile(`(?i)^gpt-image-2(?:\.(\d+))?(?:-[a-z0-9][a-z0-9._-]*)?$`)
+
+func gptImage2Minor(modelID string) (int, bool) {
+	matches := gptImage2FamilyPattern.FindStringSubmatch(strings.TrimSpace(modelID))
+	if len(matches) < 2 {
+		return 0, false
 	}
+	if matches[1] == "" {
+		return 0, true
+	}
+	minor, err := strconv.Atoi(matches[1])
+	if err != nil {
+		return 0, false
+	}
+	return minor, true
+}
+
+func isFuzzyGPTImage25Alias(modelID string) bool {
+	return strings.EqualFold(strings.TrimSpace(modelID), "gpt-image-2.5")
+}
+
+// SupportsNativeTransparency follows the GPT Image 2 minor-version contract.
+// In particular, the bare gpt-image-2.5 alias is not a callable model ID.
+func SupportsNativeTransparency(modelID string) bool {
+	minor, ok := gptImage2Minor(modelID)
+	return ok && minor >= 5 && !isFuzzyGPTImage25Alias(modelID)
 }
 
 func IsGPTImage2Model(modelID string) bool {
@@ -38,12 +57,8 @@ func IsGPTImage2Model(modelID string) bool {
 }
 
 func IsGPTImage25Model(modelID string) bool {
-	switch strings.ToLower(strings.TrimSpace(modelID)) {
-	case "gpt-image-2.5-flare", "gpt-image-2.5-sunburst":
-		return true
-	default:
-		return false
-	}
+	minor, ok := gptImage2Minor(modelID)
+	return ok && minor == 5 && !isFuzzyGPTImage25Alias(modelID)
 }
 
 func SupportsExactImageSize(modelID string) bool {
@@ -59,7 +74,7 @@ func ValidateBackgroundMode(modelID string, mode BackgroundMode) error {
 		return nil
 	}
 	if !SupportsNativeTransparency(modelID) {
-		return fmt.Errorf("透明 PNG 仅支持已验证的 gpt-image-2.5-flare 或 gpt-image-2.5-sunburst，当前模型 %q 不支持", strings.TrimSpace(modelID))
+		return fmt.Errorf("透明 PNG 仅支持已验证的 GPT Image 2.5 及以上精确模型，当前模型 %q 不支持", strings.TrimSpace(modelID))
 	}
 	return nil
 }

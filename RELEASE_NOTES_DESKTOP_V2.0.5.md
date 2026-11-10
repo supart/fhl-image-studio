@@ -5,12 +5,12 @@
 ## 本次升级
 
 - FHL 文本模型和生图模型改为两套独立配置。文本 API 与 Images API 分别使用自己的 Key、Base URL、模型目录和测试流程，不互相回退。
-- 新增“拉取生图模型”与独立生图模型下拉框。只有当前 provider `/v1/models` 实际返回的以下精确 ID 可以显示和调用：
+- 新增“拉取生图模型”与独立生图模型下拉框。列表以当前 provider `/v1/models` 为准，保留合法的精确 GPT Image 2 系列 ID；当前不可调用的模型继续显示但灰显并说明原因：
   - `gpt-image-2`：兼容 V2.0 原有工作方式和旧版稳定流程。
   - `gpt-image-2.5-flare`：速度优先，适合批量生成和快速迭代。
   - `gpt-image-2.5-sunburst`：高精度，适合精细编辑、复杂细节和原生透明 PNG。
-- 模糊 ID `gpt-image-2.5` 不可调用；任务失败时不会静默切换模型、provider 或 API 模式。
-- 左侧模式区新增“普通图像 / 透明 PNG”切换。透明模式仅对已验证的 Flare/Sunburst 开放，并自动锁定 PNG；当前模型不支持时按钮保持可见但灰色禁用。
+- `gpt-image-2.6` 及后续合法 `gpt-image-2.x-*` 精确 ID 会按 provider 目录显示；裸 `gpt-image-2.5` 会显示但标记为不可调用的模糊别名。任务失败时不会静默切换模型、provider 或 API 模式。
+- 左侧模式区新增“普通图像 / 透明 PNG”切换。透明模式对已验证且可调用的 GPT Image 2.5、2.6 及更高次精确模型开放，并自动锁定 PNG；当前模型不支持时按钮保持可见但灰色禁用。
 - 透明请求支持 Images generations、Images edits 和 Responses `image_generation` 工具路径。用户原提示词不被改写，透明背景固定指令只在实际请求中追加一次。
 - 透明结果保存前必须通过真实 Alpha 校验。RGB、全不透明、全透明、损坏 PNG 或只绘制棋盘格的图片不会被误判为透明成功结果。
 - 文生图、图生图、批处理、历史、重试和任务快照会冻结模型与背景模式；多参考图仍按顺序重复使用 multipart `image` 字段。
@@ -20,7 +20,7 @@
 
 V2.0.4 的配置没有生图模型目录验证时间。升级后，FHL 生图会先要求用户使用当前 Images API 凭据执行“拉取生图模型”，然后明确选择 provider 返回的模型。Images Key、Base URL、活动 provider 或模型发生变化后，需要重新拉取并选择。
 
-`gpt-image-2` 不会自动启用原生 Alpha，仍使用普通输出和既有绿幕兼容流程。APIMart、RunningHub、Android 和 Photoshop Bridge 不启用本次新增的 GPT Image 2.5 透明模式。
+`gpt-image-2` 不会自动启用原生 Alpha，仍使用普通输出和既有绿幕兼容流程。透明能力仍受 provider 能力、当前 API 路由和模型可用状态约束。APIMart、RunningHub、Android 和 Photoshop Bridge 不启用本次新增的 Windows GPT Image 2.x 透明模式。
 
 ## 安装与使用
 
@@ -54,7 +54,7 @@ Portable 不依赖 Node、Vite、外部浏览器或管理员权限。系统需�
 
 - 用户已确认当前 Windows V2.0.5 手动测试无异常。
 - 版本同步、`git diff --check`、Desktop/CLI Go test 与 vet、TypeScript、Node、UI、lint、Windows build、Worker、Fast 和 Batch 离线门禁均已通过。
-- Node：`770 passed / 0 failed / 1 skipped`；UI：`138 passed`；Worker：`5/5`；lint：`0 errors / 55 existing warnings`。
+- Node：`770 passed / 0 failed / 1 skipped`；UI：`139 passed`；模型目录/请求能力定向测试：`18 passed`；Worker：`5/5`；lint：`0 errors / 55 existing warnings`。
 - 发布候选只执行离线 Mock、结构扫描和本地 fixture，不新增真实或付费 API 调用。
 
 ## 已知边界

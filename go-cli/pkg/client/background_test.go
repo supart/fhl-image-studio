@@ -107,10 +107,13 @@ func TestImageModelCapabilitiesAreSeparated(t *testing.T) {
 	if !SupportsExactImageSize("gpt-image-2.5-flare") || SupportsLegacyMultiReference("gpt-image-2.5-flare") {
 		t.Fatal("GPT Image 2.5 capability classes overlapped with legacy multi-reference")
 	}
-	for _, id := range []string{"gpt-image-2.5", "gpt-image-2.5-custom", "gpt-image-20"} {
+	for _, id := range []string{"gpt-image-2.5", "gpt-image-20"} {
 		if SupportsExactImageSize(id) || SupportsLegacyMultiReference(id) || SupportsNativeTransparency(id) {
 			t.Fatalf("ambiguous model %q received callable capabilities", id)
 		}
+	}
+	if !IsGPTImage25Model("gpt-image-2.5-custom") || !SupportsNativeTransparency("gpt-image-2.5-custom") || !SupportsNativeTransparency("gpt-image-2.6-sunburst") || IsGPTImage25Model("gpt-image-2.6-sunburst") {
+		t.Fatal("GPT Image 2.5+ exact variants should support transparency")
 	}
 }
 

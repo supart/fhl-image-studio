@@ -57,13 +57,28 @@ export function isGPTImage2Model(modelID) {
   return normalizeImageModel(modelID).toLowerCase() === "gpt-image-2";
 }
 
+const GPT_IMAGE_2_FAMILY = /^gpt-image-2(?:\.(\d+))?(?:-[a-z0-9][a-z0-9._-]*)?$/i;
+
+function gptImage2Minor(modelID) {
+  const match = GPT_IMAGE_2_FAMILY.exec(normalizeImageModel(modelID));
+  if (!match) return null;
+  if (!match[1]) return 0;
+  const minor = Number(match[1]);
+  return Number.isSafeInteger(minor) ? minor : null;
+}
+
+function isFuzzyGPTImage25Alias(modelID) {
+  return normalizeImageModel(modelID).toLowerCase() === "gpt-image-2.5";
+}
+
 export function isGPTImage25Model(modelID) {
-  const normalized = normalizeImageModel(modelID).toLowerCase();
-  return normalized === "gpt-image-2.5-flare" || normalized === "gpt-image-2.5-sunburst";
+  const minor = gptImage2Minor(modelID);
+  return minor === 5 && !isFuzzyGPTImage25Alias(modelID);
 }
 
 export function supportsNativeTransparency(modelID) {
-  return isGPTImage25Model(modelID);
+  const minor = gptImage2Minor(modelID);
+  return minor !== null && minor >= 5 && !isFuzzyGPTImage25Alias(modelID);
 }
 
 export function supportsExactImageSize(modelID) {

@@ -3387,7 +3387,7 @@ async function submitCurrentRequest(
       });
     if (!transparentSupported || (effectiveAPIMode !== "images" && effectiveAPIMode !== "responses")) {
       get().setField("imageBackgroundMode", "standard");
-      const message = "当前模型或 API 形态不支持透明 PNG，已切回普通图像。透明模式仅对已验证的 gpt-image-2.5-flare 和 gpt-image-2.5-sunburst 开放。";
+      const message = "当前模型或 API 形态不支持透明 PNG，已切回普通图像。透明模式仅对已验证的 GPT Image 2.5 及以上精确模型开放。";
       set({ errorMessage: message, errorRawPath: null });
       get().pushToast(message, "warn", 5600);
       return;

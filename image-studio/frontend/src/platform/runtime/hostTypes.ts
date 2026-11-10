@@ -84,6 +84,8 @@ export type ImageModelDescriptorLike = {
   supportsGenerations?: boolean;
   supportsEdits?: boolean;
   supportsTransparency?: boolean;
+  available?: boolean;
+  disabledReason?: string;
 };
 
 export type ListImageModelsResultLike = {

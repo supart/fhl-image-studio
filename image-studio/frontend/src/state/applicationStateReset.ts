@@ -44,6 +44,7 @@ const CONTENT_KEYS = [
   storageKey("gptcodex.starPrompted"),
   storageKey("gptcodex.quote.idx"),
   storageKey("fhl.image-model-catalog.v1"),
+  storageKey("fhl.image-model-catalog.v2"),
 ] as const;
 
 const DEFAULT_SETTING_VALUES = [

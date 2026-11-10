@@ -128,7 +128,8 @@ describe("FHLImageModelConfig", () => {
     ));
     const select = screen.getByTestId("fhl-image-model-select") as HTMLSelectElement;
     expect(select.value).toBe("");
-    expect(screen.queryByRole("option", { name: /gpt-image-2\.5$/ })).not.toBeInTheDocument();
+    const fuzzyAlias = screen.getByRole("option", { name: /gpt-image-2\.5.*不可用/ });
+    expect(fuzzyAlias).toBeDisabled();
 
     fireEvent.change(select, { target: { value: "gpt-image-2.5-flare" } });
 
@@ -139,6 +140,37 @@ describe("FHLImageModelConfig", () => {
     expect(timestamps[0]).toBeGreaterThan(0);
     expect(timestamps[1]).toBe(timestamps[0]);
     for (const [, patch] of calls) expect(patch.imageModelID).toBe("gpt-image-2.5-flare");
+  });
+
+  it("keeps provider-disabled 2.x models visible but prevents selecting them", async () => {
+    const active = imageProfile(1);
+    mocks.state.profiles = [active];
+    mocks.state.activeProfileId = active.id;
+    mocks.getStoredAPIKey.mockResolvedValue("sk-active-images-abcdefgh");
+    mocks.listImageModelsFromUpstream.mockResolvedValue({
+      modelCount: 3,
+      models: [
+        { id: "gpt-image-2.6-sunburst" },
+        { id: "gpt-image-2.7-preview", supportsGenerations: false },
+        { id: "gpt-image-2.5" },
+      ],
+    });
+
+    render(<FHLImageModelConfig active />);
+    fireEvent.click(screen.getByTestId("fhl-image-fetch-models"));
+    await screen.findByRole("option", { name: /gpt-image-2\.6-sunburst/ });
+
+    const disabled = screen.getByRole("option", { name: /gpt-image-2\.7-preview.*不可用/ });
+    expect(disabled).toBeDisabled();
+    expect(screen.getByRole("option", { name: /gpt-image-2\.5.*不可用/ })).toBeDisabled();
+
+    fireEvent.change(screen.getByTestId("fhl-image-model-select"), {
+      target: { value: "gpt-image-2.6-sunburst" },
+    });
+    await waitFor(() => expect(mocks.updateProfile).toHaveBeenCalledWith(
+      active.id,
+      expect.objectContaining({ imageModelID: "gpt-image-2.6-sunburst" }),
+    ));
   });
 
   it("rejects an unsafe stored Images key before invoking the model endpoint", async () => {

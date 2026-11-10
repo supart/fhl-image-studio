@@ -3,14 +3,9 @@ import { listImageModelsFromUpstream } from "../platform/runtime/host.ts";
 import type { UpstreamProfile } from "../types/domain";
 import { storageKey } from "./storageNamespace.ts";
 
-export const IMAGE_MODEL_CATALOG_VERSION = 1;
-export const IMAGE_MODEL_CATALOG_LS_KEY = storageKey("fhl.image-model-catalog.v1");
+export const IMAGE_MODEL_CATALOG_VERSION = 2;
+export const IMAGE_MODEL_CATALOG_LS_KEY = storageKey("fhl.image-model-catalog.v2");
 export const IMAGE_MODEL_TRANSPARENT_PROMPT = "Output on a fully transparent background with real alpha transparency and clean edges. Do not add a solid backdrop, drawn checkerboard, scenery, or watermark.";
-export const SUPPORTED_FHL_IMAGE_MODEL_IDS = [
-  "gpt-image-2",
-  "gpt-image-2.5-flare",
-  "gpt-image-2.5-sunburst",
-] as const;
 
 export type ImageModelCatalogEntry = {
   id: string;
@@ -19,6 +14,8 @@ export type ImageModelCatalogEntry = {
   supportsGenerations: boolean;
   supportsEdits: boolean;
   supportsTransparency: boolean;
+  available: boolean;
+  disabledReason?: string;
 };
 
 export type StoredImageModelCatalog = {
@@ -36,9 +33,22 @@ const KNOWN_DESCRIPTIONS: Record<string, string> = {
 
 const IMAGE_NAME_HINT = /(?:image|dall|imagen)/i;
 const NON_IMAGE_HINT = /(?:embedding|embed|audio|speech|moderation|moderation|rerank|transcri(?:be|ption)|tts|whisper)/i;
+const GPT_IMAGE_2_FAMILY = /^gpt-image-2(?:\.(\d+))?(?:-[a-z0-9][a-z0-9._-]*)?$/i;
 
-export function isSupportedFHLImageModelID(modelID: string): boolean {
-  return (SUPPORTED_FHL_IMAGE_MODEL_IDS as readonly string[]).includes(modelID);
+function gptImage2Minor(modelID: string): number | null {
+  const match = GPT_IMAGE_2_FAMILY.exec(modelID.trim());
+  if (!match) return null;
+  if (!match[1]) return 0;
+  const minor = Number(match[1]);
+  return Number.isSafeInteger(minor) ? minor : null;
+}
+
+function isGPTImage2FamilyID(modelID: string): boolean {
+  return GPT_IMAGE_2_FAMILY.test(modelID.trim());
+}
+
+function isFuzzyImage25Alias(modelID: string): boolean {
+  return modelID.trim().toLowerCase() === "gpt-image-2.5";
 }
 
 function cleanBaseURL(value: string): string {
@@ -47,7 +57,7 @@ function cleanBaseURL(value: string): string {
 
 function cleanModelID(value: unknown): string {
   const id = typeof value === "string" ? value.trim() : "";
-  if (!id || id.toLowerCase() === "gpt-image-2.5" || Array.from(id).length > 128 || /\p{Cc}/u.test(id)) return "";
+  if (!id || Array.from(id).length > 128 || /\p{Cc}/u.test(id)) return "";
   return id;
 }
 
@@ -60,7 +70,8 @@ function explicitImageCapability(model: ImageModelDescriptorLike): boolean | und
 
 function isCandidateModel(model: ImageModelDescriptorLike): boolean {
   const id = cleanModelID(model.id);
-  if (!id || !isSupportedFHLImageModelID(id) || NON_IMAGE_HINT.test(id)) return false;
+  if (!id || NON_IMAGE_HINT.test(id)) return false;
+  if (isGPTImage2FamilyID(id)) return true;
   const explicit = explicitImageCapability(model);
   if (explicit === true) return true;
   if (explicit === false) return false;
@@ -71,17 +82,31 @@ function normalizeEntry(model: ImageModelDescriptorLike): ImageModelCatalogEntry
   const id = cleanModelID(model.id);
   if (!id || !isCandidateModel(model)) return null;
   const known = KNOWN_DESCRIPTIONS[id.toLowerCase()];
+  const imageCapable = model.imageCapable !== false;
   const supportsGenerations = model.supportsGenerations !== false;
   const supportsEdits = model.supportsEdits !== false;
-  const normalizedID = id.toLowerCase();
-  const supportsTransparency = normalizedID === "gpt-image-2.5-flare"
-    || normalizedID === "gpt-image-2.5-sunburst";
+  let available = model.available !== false && imageCapable && supportsGenerations;
+  let disabledReason = typeof model.disabledReason === "string" ? model.disabledReason.trim().slice(0, 160) : "";
+  if (!available && !disabledReason) disabledReason = "Provider 标记为不可用";
+  if (!imageCapable && !disabledReason) disabledReason = "Provider 未声明图像生成能力";
+  if (imageCapable && !supportsGenerations && !disabledReason) disabledReason = "Provider 不支持图像生成";
+  if (isFuzzyImage25Alias(id)) {
+    available = false;
+    disabledReason = "不可调用的模糊模型别名";
+  }
+  const minor = gptImage2Minor(id);
+  const supportsTransparency = available
+    && minor !== null
+    && minor >= 5
+    && model.supportsTransparency !== false;
   return {
     id,
     description: known || "Provider 返回的图像模型",
-    imageCapable: true,
+    imageCapable,
     supportsGenerations,
     supportsEdits,
+    available,
+    ...(disabledReason ? { disabledReason } : {}),
     supportsTransparency,
   };
 }
@@ -95,8 +120,9 @@ export function normalizeImageModelCatalog(
   const entries: ImageModelCatalogEntry[] = [];
   for (const model of models) {
     const entry = normalizeEntry(model);
-    if (!entry || seen.has(entry.id)) continue;
-    seen.add(entry.id);
+    const seenID = entry?.id.toLowerCase() || "";
+    if (!entry || seen.has(seenID)) continue;
+    seen.add(seenID);
     entries.push(entry);
   }
   entries.sort((a, b) => {
@@ -143,7 +169,7 @@ export function imageModelCatalogEntry(
   modelID: string,
 ): ImageModelCatalogEntry | null {
   const target = cleanModelID(modelID);
-  return catalog?.models.find((model) => model.id === target) ?? null;
+  return catalog?.models.find((model) => model.id.toLowerCase() === target.toLowerCase()) ?? null;
 }
 
 export function imageModelSupportsTransparency(
@@ -165,8 +191,10 @@ export function imageModelIsValidated(
   catalog: StoredImageModelCatalog | null | undefined,
 ): boolean {
   if (!profile?.imageModelValidatedAt || !Number.isFinite(profile.imageModelValidatedAt)) return false;
+  const entry = imageModelCatalogEntry(catalog, profile.imageModelID);
   return profile.imageModelValidatedAt === catalog?.fetchedAt
-    && !!imageModelCatalogEntry(catalog, profile.imageModelID);
+    && entry?.available === true
+    && entry.supportsGenerations === true;
 }
 
 export async function fetchFHLImageModelCatalog(
