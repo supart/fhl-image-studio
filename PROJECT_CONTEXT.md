@@ -111,8 +111,7 @@
 
 - 从 `release/windows-v2.0.5` 的 `7190ddb` 完整重建 Wails Windows x64 EXE、CLI、Portable 目录、Portable ZIP 和 Source ZIP；昨天的 `20261109` 候选未覆盖。
 - 候选输出：`V2.0.5-开发版\发布候选输出\20261110-windows-v2.0.5-local-candidate`。
-- Portable ZIP SHA-256：`9A3F9E3C73B22D621C2DBC142568C526F68E0E9A549A343EBA486A92B83B1703`。
-- Source ZIP SHA-256：`DADF24A71E13F2C71A41E1993CAD060FC94E3523752973A87428B720DDE6DE5D`。
+- Portable ZIP 和 Source ZIP 的最终 SHA-256 见候选输出目录 `SHA256SUMS.txt` 与 `LOCAL_VERIFICATION_REPORT.md`。
 - Portable 根目录、Source 根目录、两个 ZIP 和两个独立解压副本的安全/合规扫描均为 `0 issues`；默认配置无 API、无验证时间、无目录 Base URL，Bridge v1 六字段文件通过检查。
 - 本次为源码测试夹具脱敏修复：去掉形似 `sk-...` 的假 Key 文本，Node 当前复验为 `771 passed / 0 failed / 0 skipped`；不涉及业务行为。
 - 本批未推送、未创建标签、未创建 GitHub Release，未启动候选 EXE；未调用真实或付费 API。
