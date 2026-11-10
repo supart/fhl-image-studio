@@ -54,7 +54,7 @@ Portable 不依赖 Node、Vite、外部浏览器或管理员权限。系统需�
 
 - 用户已确认当前 Windows V2.0.5 手动测试无异常。
 - 版本同步、`git diff --check`、Desktop/CLI Go test 与 vet、TypeScript、Node、UI、lint、Windows build、Worker、Fast 和 Batch 离线门禁均已通过。
-- Node：`770 passed / 0 failed / 1 skipped`；UI：`139 passed`；模型目录/请求能力定向测试：`18 passed`；Worker：`5/5`；lint：`0 errors / 55 existing warnings`。
+- Node：`771 passed / 0 failed / 1 skipped`；UI：`139 passed`；模型目录/请求能力定向测试：`18 passed`；Worker：`5/5`；lint：`0 errors / 55 existing warnings`。
 - 发布候选只执行离线 Mock、结构扫描和本地 fixture，不新增真实或付费 API 调用。
 
 ## 已知边界
