@@ -146,7 +146,7 @@ describe("FHLImageModelConfig", () => {
     const active = imageProfile(1);
     mocks.state.profiles = [active];
     mocks.state.activeProfileId = active.id;
-    mocks.getStoredAPIKey.mockResolvedValue("sk-active-images-abcdefgh");
+    mocks.getStoredAPIKey.mockResolvedValue("fixture-active-images-key-abcdefgh");
     mocks.listImageModelsFromUpstream.mockResolvedValue({
       modelCount: 3,
       models: [
@@ -177,7 +177,7 @@ describe("FHLImageModelConfig", () => {
     const active = imageProfile(1);
     mocks.state.profiles = [active];
     mocks.state.activeProfileId = active.id;
-    mocks.getStoredAPIKey.mockResolvedValue("sk-safe\nInjected: header");
+    mocks.getStoredAPIKey.mockResolvedValue("fixture-safe-key\nInjected: header");
 
     render(<FHLImageModelConfig active />);
     fireEvent.click(screen.getByTestId("fhl-image-fetch-models"));

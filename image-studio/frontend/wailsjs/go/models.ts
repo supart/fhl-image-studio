@@ -212,6 +212,8 @@ export namespace backend {
 	    supportsGenerations: boolean;
 	    supportsEdits: boolean;
 	    supportsTransparency: boolean;
+	    available: boolean;
+	    disabledReason?: string;
 
 	    static createFrom(source: any = {}) {
 	        return new ImageModelInfo(source);
@@ -225,6 +227,8 @@ export namespace backend {
 	        this.supportsGenerations = source["supportsGenerations"];
 	        this.supportsEdits = source["supportsEdits"];
 	        this.supportsTransparency = source["supportsTransparency"];
+	        this.available = source["available"];
+	        this.disabledReason = source["disabledReason"];
 	    }
 	}
 	export class ImageTransformResult {
