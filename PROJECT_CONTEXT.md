@@ -16,7 +16,7 @@
 - 功能实施前 HEAD：`8aed2fa5a827bd940a9ceaac21e1c7a501659e20`。
 - 上游正式基线：`release/windows-v2.0.4`；正式标签 `windows-v2.0.4-release` 指向 `66b96dbc5f4ec9d395072c381404444016943dfe`。
 - `product-version.json`：`2.0.5 / V2.0.5 / windows-v2.0.5-release`。
-- 当前状态：GPT Image 2.5 与透明 PNG 功能已实现，用户已确认手动测试无异常；正在从干净发布分支生成本地候选附件。
+- 当前状态：GPT Image 2.x 目录扩展与透明 PNG 功能已实现，用户已确认手动测试无异常；2026-11-10 本地候选附件已从 `7190ddb` 完整重建并完成脱敏、结构和独立解压复核。
 - 升级总记录：`docs/changes/2026-11-07-v2.0.4-to-v2.0.5-upgrade-record.md`；GitHub 材料：`docs/V2.0.5_GITHUB_UPDATE_MATERIALS.md`；验收报告：`V2.0.5_ACCEPTANCE_REPORT.md`。
 
 ## 2026-11-07 真实 provider 验收断点
@@ -106,3 +106,15 @@
 - `73f286f` 的完整 Wails/CLI 重建和 Portable 封包已成功；随后源码暂存发现 `prepare-release-source.ps1` 为无 BOM UTF-8，Windows PowerShell 5.1 会误解码中文字符串并解析失败。发布工具需转换为带 BOM UTF-8、提交并重跑 Fast/Batch 与全部封包验证后才能形成最终候选。
 - `09aed57` 重建与源码暂存成功；Portable 安全扫描、源码目录合规扫描均为 0 问题。源码 ZIP 扫描器将正式文档 `workspace-session-isolation-18a.md` 误报为私有 `session-*` 文件，需把 ZIP 规则收紧为仅匹配路径段开头的 `session-` 文件名，再从新提交重建并复扫全部附件。
 - `0ddbda7` 已修复 ZIP 私有会话文件误报；包含本条最终记录的发布分支 HEAD 是唯一候选源。其 Fast/Batch、完整 Wails/CLI 重建、源码暂存、原目录/ZIP/独立解压扫描、默认配置、CLI 只读状态和 Photoshop 六字段检查均须全部通过；最终文件大小、SHA-256 与工具链记录只保存在候选输出目录的 `LOCAL_VERIFICATION_REPORT.md` 和 `SHA256SUMS.txt`，不为写入构建后哈希再次改动源码提交。
+
+## 2026-11-10 Windows V2.0.5 候选刷新完成
+
+- 从 `release/windows-v2.0.5` 的 `7190ddb` 完整重建 Wails Windows x64 EXE、CLI、Portable 目录、Portable ZIP 和 Source ZIP；昨天的 `20261109` 候选未覆盖。
+- 候选输出：`V2.0.5-开发版\发布候选输出\20261110-windows-v2.0.5-local-candidate`。
+- Portable ZIP SHA-256：`9A3F9E3C73B22D621C2DBC142568C526F68E0E9A549A343EBA486A92B83B1703`。
+- Source ZIP SHA-256：`DADF24A71E13F2C71A41E1993CAD060FC94E3523752973A87428B720DDE6DE5D`。
+- Portable 根目录、Source 根目录、两个 ZIP 和两个独立解压副本的安全/合规扫描均为 `0 issues`；默认配置无 API、无验证时间、无目录 Base URL，Bridge v1 六字段文件通过检查。
+- 本次为源码测试夹具脱敏修复：去掉形似 `sk-...` 的假 Key 文本，Node 当前复验为 `771 passed / 0 failed / 0 skipped`；不涉及业务行为。
+- 本批未推送、未创建标签、未创建 GitHub Release，未启动候选 EXE；未调用真实或付费 API。
+- 明确未修改 V2.0.4 正式资产、远程 `main`、V2.0.3、Android、macOS、Photoshop 插件、独立 Bridge 契约或 Adobe 旁载目录。
+- 详细记录：`docs/changes/2026-11-10-windows-v2.0.5-local-candidate-refresh.md`；附件记录：候选输出目录的 `LOCAL_VERIFICATION_REPORT.md`。
