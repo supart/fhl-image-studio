@@ -2,6 +2,26 @@ package client
 
 import "testing"
 
+func TestFHLEndpointMigration(t *testing.T) {
+	const old = "https://www.fhl.mom"
+	for _, raw := range []string{old, " HTTPS://WWW.FHL.MOM/v1/ ", FHLBaseURL + "/v1/"} {
+		base := CanonicalFHLBaseURL(raw, true)
+		for _, path := range []string{"/v1/models", "/v1/images/generations", "/v1/images/edits", "/v1/responses"} {
+			if got := openAIAPIEndpoint(base, path); got != "https://www.007.team"+path {
+				t.Fatalf("base %q: got %q", raw, got)
+			}
+		}
+	}
+	for _, raw := range []string{old + "/tenant", old + ".example", old + ":8443", old + "?tenant=1"} {
+		if got := CanonicalFHLBaseURL(raw, true); got != raw {
+			t.Errorf("changed custom endpoint %q", raw)
+		}
+	}
+	if CanonicalFHLBaseURL(old, false) != old {
+		t.Fatal("explicit base was migrated outside configuration load")
+	}
+}
+
 func TestValidateBaseURL(t *testing.T) {
 	t.Parallel()
 

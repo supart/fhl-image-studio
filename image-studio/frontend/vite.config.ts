@@ -9,6 +9,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import pkg from "./package.json";
 import { createBrowserJobProxyPlugin } from "./dev/browserJobProxy";
+import { FHL_BASE_URL } from "../../shared/kernel/fhlEndpoint.js";
 import { localFHLConfigFromCLIEnv } from "./dev/localFHLConfigFallback";
 import { createUIAuditProxyPlugin } from "./dev/uiAuditProxy";
 import {
@@ -841,7 +842,7 @@ function localConfigPlugin(): Plugin {
               : "";
             const rendered = renderCLIEnv({
               apiKey: nextKey,
-              baseURL: cleanEnvValue(body?.baseURL, nextAPIMode === "runninghub" ? "http://127.0.0.1:8117" : "https://www.fhl.mom"),
+              baseURL: cleanEnvValue(body?.baseURL, nextAPIMode === "runninghub" ? "http://127.0.0.1:8117" : FHL_BASE_URL),
               apiMode: nextAPIMode,
               requestPolicy: oneOf(body?.requestPolicy, ["openai", "compat"], "openai"),
               imagesNewAPICompat: nextAPIMode === "images" && body?.imagesNewAPICompat === true,
@@ -1058,7 +1059,7 @@ export default defineConfig({
   server: {
     proxy: {
       [fhlProxyPrefix]: {
-        target: "https://www.fhl.mom",
+        target: FHL_BASE_URL,
         changeOrigin: true,
         secure: true,
         rewrite: (requestPath) => requestPath.replace(new RegExp(`^${fhlProxyPrefix}`), ""),

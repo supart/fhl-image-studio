@@ -1,11 +1,12 @@
 import type { APIMode, UpstreamProfile } from "../types/domain";
 import { cleanBaseURL } from "./security.ts";
+import { canonicalFHLBaseURL, FHL_BASE_URL } from "../../../../shared/kernel/fhlEndpoint.js";
 
 export type FHLTransportMode = "images" | "responses";
 
 export const ProviderPolicy = Object.freeze({
   fhl: Object.freeze({
-    baseURL: "https://www.fhl.mom",
+    baseURL: FHL_BASE_URL,
     textModelID: "gpt-5.5",
     imageModelID: "gpt-image-2",
   }),
@@ -24,6 +25,7 @@ type ProviderLike = Pick<UpstreamProfile, "apiMode" | "baseURL">;
 
 export function normalizeProviderBaseURL(mode: APIMode, value: string): string {
   const normalized = cleanBaseURL(value);
+  if (mode === "images" || mode === "responses") return canonicalFHLBaseURL(normalized);
   if (mode !== "apimart") return normalized;
   if (normalized === `${ProviderPolicy.apimart.baseURL}/v1`) return ProviderPolicy.apimart.baseURL;
   if (normalized === `${ProviderPolicy.apimart.legacyBaseURL}/v1`) return ProviderPolicy.apimart.legacyBaseURL;

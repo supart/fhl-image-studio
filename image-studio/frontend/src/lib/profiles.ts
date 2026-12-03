@@ -1,5 +1,6 @@
 ﻿import type { APIMode, RequestPolicy, UpstreamProfile } from "../types/domain";
 import { STORAGE_NAMESPACE, storageKey } from "./storageNamespace.ts";
+import { canonicalFHLBaseURL } from "../../../../shared/kernel/fhlEndpoint.js";
 import {
   isOfficialFHLProfile,
   normalizeProviderBaseURL,
@@ -280,6 +281,15 @@ export function requestPolicyLabel(mode: RequestPolicy): string {
   return mode === "compat" ? "兼容中转扩展" : "OpenAI 标准";
 }
 
+// Migrate before parsing: parsing a non-official URL drops its pool slot.
+export function migrateStoredFHLEndpoint(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object") return raw;
+  const row = raw as Record<string, unknown>;
+  if ((row.apiMode !== "images" && row.apiMode !== "responses") || typeof row.baseURL !== "string") return raw;
+  const baseURL = canonicalFHLBaseURL(row.baseURL, true);
+  return baseURL === row.baseURL ? raw : { ...row, baseURL };
+}
+
 // 从可信任的 JSON 反序列化一个 profile。字段缺失 / 类型不对回 null,bootstrap
 // 里遇到坏的就跳过,不让一条坏数据带崩整张表。
 export function tryParseProfile(raw: unknown): UpstreamProfile | null {
@@ -292,7 +302,8 @@ export function tryParseProfile(raw: unknown): UpstreamProfile | null {
     : "responses";
   const requestPolicy = o.requestPolicy === "compat" ? "compat" : "openai";
   const rawBaseURL = typeof o.baseURL === "string" ? o.baseURL : "";
-  const baseURL = apiMode === "apimart" ? normalizeAPIMartBaseURL(rawBaseURL) : rawBaseURL;
+  const baseURL = apiMode === "apimart" ? normalizeAPIMartBaseURL(rawBaseURL)
+    : apiMode === "runninghub" ? rawBaseURL : canonicalFHLBaseURL(rawBaseURL);
   const textModelID = typeof o.textModelID === "string" ? o.textModelID : "";
   const missingLegacyImageModel = !("imageModelID" in o)
     && isOfficialFHLProfile({ apiMode, baseURL });

@@ -20,7 +20,7 @@ function makeProfile(overrides = {}) {
     name: "Profile",
     apiMode: "responses",
     requestPolicy: "openai",
-    baseURL: "https://www.fhl.mom",
+    baseURL: "https://www.007.team",
     textModelID: "gpt-5.5",
     imageModelID: "gpt-image-2",
     concurrencyLimit: 4,

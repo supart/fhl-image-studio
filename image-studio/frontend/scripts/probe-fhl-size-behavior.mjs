@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { canonicalFHLBaseURL, FHL_BASE_URL } from "../../../shared/kernel/fhlEndpoint.js";
 import {
   buildResponsesPayload,
   normalizeBaseURL,
@@ -78,7 +79,7 @@ function loadConfig(explicitPath) {
   }
   return {
     configPath,
-    baseURL: process.env.FHL_BASE_URL || fileConfig.baseURL || "https://www.fhl.mom",
+    baseURL: canonicalFHLBaseURL(process.env.FHL_BASE_URL || fileConfig.baseURL || FHL_BASE_URL, true),
     apiKey,
     textModelID: process.env.FHL_TEXT_MODEL || fileConfig.textModelID || "gpt-5.5",
     imageModelID: process.env.FHL_IMAGE_MODEL || fileConfig.imageModelID || "gpt-image-2",

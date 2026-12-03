@@ -331,6 +331,7 @@ func TestFreshStatusRequiresImageModelSelection(t *testing.T) {
 }
 
 func TestLegacyConfigWithoutImageModelMigratesToGPTImage2(t *testing.T) {
+	t.Setenv("IMAGE_STUDIO_UPSTREAM_BASE_URL", "")
 	dir := t.TempDir()
 	cfg := filepath.Join(dir, "cli.env.local")
 	if err := os.WriteFile(cfg, []byte("IMAGE_STUDIO_API_MODE=images\nIMAGE_STUDIO_UPSTREAM_BASE_URL=https://www.fhl.mom\n"), 0o600); err != nil {
@@ -342,6 +343,9 @@ func TestLegacyConfigWithoutImageModelMigratesToGPTImage2(t *testing.T) {
 	}
 	if result.ImageModelID != client.ImageModelLegacy || result.ImageModelSelection != "selected" {
 		t.Fatalf("legacy model status = id:%q status:%q", result.ImageModelID, result.ImageModelSelection)
+	}
+	if result.BaseURL != "https://www.007.team" {
+		t.Errorf("legacy config resolved to %q", result.BaseURL)
 	}
 }
 
@@ -362,16 +366,16 @@ func TestOfflineSelfTestsAndWorkerListing(t *testing.T) {
 	}
 }
 
-func TestFHLGenerationRejectsMissingAndUnknownModels(t *testing.T) {
+func TestFHLGenerationRequiresSelectionButAcceptsUnreleasedModel(t *testing.T) {
 	config := filepath.Join(t.TempDir(), "missing.env")
-	for _, args := range [][]string{
-		{"--prompt", "test", "--api-key", "sk-test", "--image-model", "", "--config", config},
-		{"--prompt", "test", "--api-key", "sk-test", "--image-model", "unknown-image-model", "--config", config},
-	} {
-		_, err := run(args, true)
-		if err == nil {
-			t.Fatalf("run(%v) should reject invalid FHL image model", args)
-		}
+	t.Setenv("IMAGE_STUDIO_IMAGE_MODEL", "")
+	args := []string{"--prompt", "test", "--api-key", "sk-test", "--config", config, "--base-url", client.FHLBaseURL}
+	if _, err := buildOptions(args, true); err == nil || !strings.Contains(err.Error(), "model selection is required") {
+		t.Fatalf("missing model: %v", err)
+	}
+	opts, err := buildOptions(append(args, "--image-model", "unknown-image-model"), true)
+	if err != nil || opts.imageModelID != "unknown-image-model" {
+		t.Fatalf("future model selection: model=%q err=%v", opts.imageModelID, err)
 	}
 }
 

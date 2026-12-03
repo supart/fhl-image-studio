@@ -1,3 +1,5 @@
+import { canonicalFHLBaseURL, FHL_BASE_URL } from "../../../shared/kernel/fhlEndpoint.js";
+
 export type LocalFHLConfigFallback = {
   apiKey: string;
   baseURL: string;
@@ -20,7 +22,7 @@ export function localFHLConfigFromCLIEnv(
 
   return {
     apiKey,
-    baseURL: clean(env.IMAGE_STUDIO_UPSTREAM_BASE_URL) || "https://www.fhl.mom",
+    baseURL: canonicalFHLBaseURL(clean(env.IMAGE_STUDIO_UPSTREAM_BASE_URL) || FHL_BASE_URL, true),
     apiMode,
     requestPolicy: clean(env.IMAGE_STUDIO_REQUEST_POLICY).toLowerCase() === "compat" ? "compat" : "openai",
     textModelID: clean(env.IMAGE_STUDIO_TEXT_MODEL) || "gpt-5.5",

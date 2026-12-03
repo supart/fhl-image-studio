@@ -46,7 +46,7 @@ func probeUpstream(parent context.Context, opts ProbeUpstreamOptions) (ProbeUpst
 	if apiKey == "" {
 		return ProbeUpstreamResult{}, fmt.Errorf("API Key 不能为空")
 	}
-	baseURL, err := client.ValidateBaseURL(opts.BaseURL)
+	baseURL, err := client.ValidateBaseURL(client.CanonicalFHLBaseURL(opts.BaseURL, false))
 	if err != nil {
 		return ProbeUpstreamResult{}, err
 	}

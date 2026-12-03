@@ -32,7 +32,7 @@ test("syncCLIConfig posts full FHL defaults to local endpoint", async () => {
   assert.deepEqual(body, {
     apiKey: "test-key",
     clearAPIKey: false,
-    baseURL: "https://www.fhl.mom",
+    baseURL: "https://www.007.team",
     apiMode: "images",
     requestPolicy: "openai",
     imagesNewAPICompat: true,

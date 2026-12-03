@@ -1,4 +1,5 @@
 import type { APIMode, RequestPolicy } from "../types/domain";
+import { canonicalFHLBaseURL } from "../../../../shared/kernel/fhlEndpoint.js";
 
 export type LocalFHLConfig = {
   apiKey: string;
@@ -34,7 +35,7 @@ export async function loadLocalFHLConfig(): Promise<LocalFHLConfig | null> {
     const requestPolicy = data.requestPolicy === "compat" ? "compat" : "openai";
     return {
       apiKey: asString(data.apiKey),
-      baseURL: asString(data.baseURL),
+      baseURL: canonicalFHLBaseURL(asString(data.baseURL), true),
       apiMode,
       requestPolicy,
       textModelID: asString(data.textModelID),

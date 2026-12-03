@@ -7,6 +7,19 @@ import (
 	"strings"
 )
 
+const FHLBaseURL = "https://www.007.team"
+
+// CanonicalFHLBaseURL recognizes only the complete official API base, optionally
+// suffixed with /v1. The retired host is an input alias for existing FHL configs,
+// never a fallback destination. Preserve unrelated values exactly.
+func CanonicalFHLBaseURL(raw string, migrateLegacy bool) string {
+	base := strings.TrimSuffix(strings.ToLower(strings.TrimRight(strings.TrimSpace(raw), "/")), "/v1")
+	if base == FHLBaseURL || (migrateLegacy && base == "https://www.fhl.mom") {
+		return FHLBaseURL
+	}
+	return raw
+}
+
 // ValidateBaseURL normalizes and validates the relay base URL.
 // HTTPS is required for non-loopback hosts because prompts, images, and API
 // keys are all sent over this connection.

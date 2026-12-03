@@ -180,7 +180,7 @@ func TestRouteFHLImagesOptionsUsesStableSizeForLegacyModels(t *testing.T) {
 	var logs []string
 	got := routeFHLImagesOptions(Options{
 		APIMode:      APIModeImages,
-		BaseURL:      "https://www.fhl.mom/v1",
+		BaseURL:      "https://www.007.team/v1",
 		ImageModelID: "legacy-image-model",
 		Size:         "1152x2048",
 	}, func(message string) {
@@ -202,7 +202,7 @@ func TestRouteFHLImagesOptionsFallsBackToResponsesForUnsafeLegacyExactSize(t *te
 	var logs []string
 	got := routeFHLImagesOptions(Options{
 		APIMode:      APIModeImages,
-		BaseURL:      "https://www.fhl.mom",
+		BaseURL:      "https://www.007.team",
 		ImageModelID: "legacy-image-model",
 		Size:         "1664x944",
 	}, func(message string) {
@@ -224,7 +224,7 @@ func TestRouteFHLImagesOptionsPreservesGPTImage2ExactSizes(t *testing.T) {
 	var logs []string
 	got := routeFHLImagesOptions(Options{
 		APIMode:      APIModeImages,
-		BaseURL:      "https://www.fhl.mom",
+		BaseURL:      "https://www.007.team",
 		ImageModelID: "gpt-image-2",
 		Size:         "1152x2048",
 	}, func(message string) {
@@ -245,7 +245,7 @@ func TestRouteFHLImagesOptionsPreservesGPTImage2ExactSizes(t *testing.T) {
 func TestRouteFHLImagesOptionsUsesPluginContractForGPTImage2MultiReferenceEdit(t *testing.T) {
 	got := routeFHLImagesOptions(Options{
 		APIMode:            APIModeImages,
-		BaseURL:            "https://www.fhl.mom/v1",
+		BaseURL:            "https://www.007.team/v1",
 		Mode:               ModeEdit,
 		ImageModelID:       "gpt-image-2",
 		ImagePaths:         []string{"main.webp", "ref.webp"},
@@ -269,7 +269,7 @@ func TestRouteFHLImagesOptionsUsesPluginContractForGPTImage2MultiReferenceEdit(t
 func TestRouteFHLImagesOptionsKeepsSingleReferenceGPTImage2Settings(t *testing.T) {
 	got := routeFHLImagesOptions(Options{
 		APIMode:            APIModeImages,
-		BaseURL:            "https://www.fhl.mom",
+		BaseURL:            "https://www.007.team",
 		Mode:               ModeEdit,
 		ImageModelID:       "gpt-image-2",
 		ImagePaths:         []string{"main.webp"},

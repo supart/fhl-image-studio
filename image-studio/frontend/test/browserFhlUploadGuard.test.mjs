@@ -25,7 +25,7 @@ test("browser FHL edit preparation normalizes camera-sized JPEGs before CLI uplo
       {
         mode: "edit",
         apiMode: "images",
-        baseURL: "https://www.fhl.mom",
+        baseURL: "https://www.007.team",
         sourceImagePaths: [source],
       },
       root,
@@ -68,7 +68,7 @@ test("browser FHL edit preparation leaves already safe JPEGs untouched", async (
       {
         mode: "edit",
         apiMode: "images",
-        baseURL: "https://www.fhl.mom",
+        baseURL: "https://www.007.team",
         sourceImagePaths: [source],
       },
       root,

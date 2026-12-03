@@ -32,7 +32,7 @@ import (
 )
 
 const (
-	defaultBaseURL       = "https://www.fhl.mom"
+	defaultBaseURL       = client.FHLBaseURL
 	defaultRunningHubURL = "http://127.0.0.1:8117"
 	defaultAPIMode       = string(client.APIModeResponses)
 	defaultRequestPolicy = string(client.RequestPolicyOpenAI)
@@ -43,7 +43,7 @@ const (
 	defaultOutputFormat  = "png"
 )
 
-var packageVersion = "V2.0.5.1"
+var packageVersion = "V2.0.6"
 
 type multiFlag []string
 
@@ -328,6 +328,10 @@ func buildOptions(args []string, jsonHint bool) (cliOptions, error) {
 		} else {
 			opts.baseURL = defaultBaseURL
 		}
+	} else if opts.apiMode == client.APIModeImages || opts.apiMode == client.APIModeResponses {
+		// Migrate a saved official base, never override an explicit CLI/env relay.
+		fromConfig := strings.TrimSpace(*baseURL) == "" && strings.TrimSpace(os.Getenv("IMAGE_STUDIO_UPSTREAM_BASE_URL")) == ""
+		opts.baseURL = client.CanonicalFHLBaseURL(opts.baseURL, fromConfig)
 	}
 	policyValue := resolveString(*requestPolicy, []string{"IMAGE_STUDIO_REQUEST_POLICY"}, cfg, []string{"IMAGE_STUDIO_REQUEST_POLICY"}, defaultRequestPolicy)
 	opts.requestPolicy, err = normalizeRequestPolicy(policyValue)
@@ -439,16 +443,8 @@ func resolveInteractive(opts *cliOptions, modeFlag string) error {
 	return nil
 }
 
-func normalizeBaseURLForFHLComparison(raw string) string {
-	cleaned := strings.TrimRight(strings.TrimSpace(raw), "/")
-	for strings.HasSuffix(strings.ToLower(cleaned), "/v1") {
-		cleaned = strings.TrimRight(cleaned[:len(cleaned)-3], "/")
-	}
-	return strings.ToLower(cleaned)
-}
-
 func isFHLBaseURL(raw string) bool {
-	return normalizeBaseURLForFHLComparison(raw) == strings.ToLower(defaultBaseURL)
+	return client.CanonicalFHLBaseURL(raw, false) == defaultBaseURL
 }
 
 func isExactSizeString(raw string) bool {
@@ -483,7 +479,7 @@ func shouldPreferResponsesForExactFHLSize(opts cliOptions) bool {
 	if opts.apiMode != client.APIModeImages {
 		return false
 	}
-	if normalizeBaseURLForFHLComparison(opts.baseURL) != strings.ToLower(defaultBaseURL) {
+	if !isFHLBaseURL(opts.baseURL) {
 		return false
 	}
 	if isGPTImage2Model(opts.imageModelID) {
@@ -502,7 +498,7 @@ func stableFHLImagesSize(opts cliOptions) string {
 	if opts.apiMode != client.APIModeImages {
 		return opts.size
 	}
-	if normalizeBaseURLForFHLComparison(opts.baseURL) != strings.ToLower(defaultBaseURL) {
+	if !isFHLBaseURL(opts.baseURL) {
 		return opts.size
 	}
 	if isGPTImage2Model(opts.imageModelID) {
@@ -783,7 +779,7 @@ func shouldFallbackEditToContactSheet(opts cliOptions, err error, rawPath string
 		return false
 	}
 	if opts.apiMode == client.APIModeImages &&
-		normalizeBaseURLForFHLComparison(opts.baseURL) == strings.ToLower(defaultBaseURL) &&
+		isFHLBaseURL(opts.baseURL) &&
 		isGPTImage2Model(opts.imageModelID) {
 		return false
 	}

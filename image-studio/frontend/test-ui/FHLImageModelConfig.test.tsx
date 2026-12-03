@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
       name: "FHL-1 Images",
       apiMode: "images",
       requestPolicy: "openai",
-      baseURL: "https://www.fhl.mom",
+      baseURL: "https://www.007.team",
       textModelID: "",
       imageModelID: "gpt-image-2",
       concurrencyLimit: 5,

@@ -586,8 +586,8 @@ func TestPSBridgeMaskCapabilityMatchesTransport(t *testing.T) {
 	}{
 		{name: "responses", input: PSBridgeProfileInput{APIMode: "responses"}, want: true},
 		{name: "standard images", input: PSBridgeProfileInput{APIMode: "images", BaseURL: "https://images.example"}, want: true},
-		{name: "FHL images", input: PSBridgeProfileInput{APIMode: "images", BaseURL: "https://www.fhl.mom"}, want: false},
-		{name: "FHL images v1", input: PSBridgeProfileInput{APIMode: "images", BaseURL: "https://www.fhl.mom/v1/"}, want: false},
+		{name: "FHL images", input: PSBridgeProfileInput{APIMode: "images", BaseURL: "https://www.007.team"}, want: false},
+		{name: "FHL images v1", input: PSBridgeProfileInput{APIMode: "images", BaseURL: "https://www.007.team/v1/"}, want: false},
 		{name: "free images compatibility", input: PSBridgeProfileInput{APIMode: "images", BaseURL: "https://images.example", ImagesNewAPICompat: true}, want: false},
 		{name: "APIMart", input: PSBridgeProfileInput{APIMode: "apimart"}, want: false},
 		{name: "RunningHub", input: PSBridgeProfileInput{APIMode: "runninghub"}, want: false},

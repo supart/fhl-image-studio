@@ -1,4 +1,6 @@
-# FHL Studio V2.0.5.1 开发交接
+# FHL Studio macOS V2.0.6 发布候选交接
+
+本地封板分支 `codex/macos-v2.0.6-release` 基于 `v2.0.5.1`（`9a87a3c`）。用户已确认新 FHL 地址手动可用。候选 DMG、对应提交的源码 ZIP 和校验文件存放在 `release-assets/v2.0.6-candidate/`。GitHub 正式发布是后续独立步骤。详见 [换址记录](docs/changes/2026-12-03-macos-v2.0.6-fhl-endpoint.md) 和 [中文发布说明](RELEASE_NOTES_MACOS_V2.0.6.md)。
 
 ## 2026-11-09 macOS V2.0.5.1 动态生图模型（开发中）
 

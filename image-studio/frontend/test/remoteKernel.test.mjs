@@ -158,7 +158,7 @@ function fhlEditPayload(apiMode = "images") {
     maskB64: "",
     seed: 0,
     negativePrompt: "",
-    baseURL: "https://www.fhl.mom",
+    baseURL: "https://www.007.team",
     textModelID: "gpt-5.5",
     imageModelID: "gpt-image-2",
     apiMode,
@@ -269,7 +269,8 @@ test("FHL Images edit resizes preparedBase sources and reports the upload copy",
   await withPatchedGlobals(async () => {
     globalThis.createImageBitmap = async () => ({ width: 12000, height: 6000, close() {} });
     installFHLEditResizeCanvas("images-copy");
-    globalThis.fetch = async (_url, init) => {
+    globalThis.fetch = async (url, init) => {
+      assert.equal(String(url), "https://www.007.team/v1/images/edits");
       capturedFile = init.body.get("image");
       return new Response('{"data":[{"b64_json":"aW1hZ2U="}]}', {
         status: 200,
@@ -299,7 +300,8 @@ test("FHL Responses edit uses the same upload dimension guard", async () => {
   await withPatchedGlobals(async () => {
     globalThis.createImageBitmap = async () => ({ width: 10000, height: 5000, close() {} });
     installFHLEditResizeCanvas("responses-copy");
-    globalThis.fetch = async (_url, init) => {
+    globalThis.fetch = async (url, init) => {
+      assert.equal(String(url), "https://www.007.team/v1/responses");
       capturedBody = JSON.parse(init.body);
       return new Response(
         'data: {"type":"response.output_item.done","item":{"type":"image_generation_call","result":"cmVzdWx0"}}\n',
@@ -1010,7 +1012,7 @@ test("runRemoteImageJob preserves FHL gpt-image-2 large sizes on Images API", as
             maskB64: "",
             seed: 0,
             negativePrompt: "",
-            baseURL: "https://www.fhl.mom",
+            baseURL: "https://www.007.team",
             textModelID: "gpt-5.5",
             imageModelID: "gpt-image-2",
             apiMode: "images",
@@ -1028,7 +1030,7 @@ test("runRemoteImageJob preserves FHL gpt-image-2 large sizes on Images API", as
     }
     assert.equal(captured.length, cases.length);
     for (let i = 0; i < cases.length; i += 1) {
-      assert.equal(captured[i].url, "https://www.fhl.mom/v1/images/generations");
+      assert.equal(captured[i].url, "https://www.007.team/v1/images/generations");
       assert.equal(captured[i].body.size, cases[i].input);
     }
   });
@@ -1063,7 +1065,7 @@ test("runRemoteImageJob keeps FHL gpt-image-2 exact sizes on Images API", async 
           maskB64: "",
           seed: 0,
           negativePrompt: "",
-          baseURL: "https://www.fhl.mom",
+          baseURL: "https://www.007.team",
           textModelID: "gpt-5.5",
           imageModelID: "gpt-image-2",
           apiMode: "images",
@@ -1073,7 +1075,7 @@ test("runRemoteImageJob keeps FHL gpt-image-2 exact sizes on Images API", async 
       },
       { signal: new AbortController().signal },
     );
-    assert.equal(captured.url, "https://www.fhl.mom/v1/images/generations");
+    assert.equal(captured.url, "https://www.007.team/v1/images/generations");
     assert.equal(captured.body.size, "1664x944");
     assert.equal(result.imageB64, "d2lkZQ==");
   });
@@ -1108,7 +1110,7 @@ test("runRemoteImageJob keeps Android-safe FHL 1K sizes on Images API", async ()
           maskB64: "",
           seed: 0,
           negativePrompt: "",
-          baseURL: "https://www.fhl.mom",
+          baseURL: "https://www.007.team",
           textModelID: "gpt-5.5",
           imageModelID: "gpt-image-2",
           apiMode: "images",
@@ -1119,7 +1121,7 @@ test("runRemoteImageJob keeps Android-safe FHL 1K sizes on Images API", async ()
       },
       { signal: new AbortController().signal },
     );
-    assert.equal(captured.url, "https://www.fhl.mom/v1/images/generations");
+    assert.equal(captured.url, "https://www.007.team/v1/images/generations");
     assert.equal(captured.body.size, "864x1536");
     assert.equal(result.imageB64, "c2FmZQ==");
     assert.equal(result.sourceEvent, "images_api");

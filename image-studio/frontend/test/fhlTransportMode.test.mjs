@@ -36,12 +36,12 @@ test("global transport only classifies official Images or Responses profiles", a
   const policy = await import(new URL("../src/lib/providerPolicy.ts", import.meta.url));
 
   for (const apiMode of ["images", "responses"]) {
-    assert.equal(policy.isOfficialFHLProfile({ apiMode, baseURL: "https://www.fhl.mom/" }), true);
+    assert.equal(policy.isOfficialFHLProfile({ apiMode, baseURL: "https://www.007.team/" }), true);
   }
-  assert.equal(policy.isOfficialFHLProfile({ apiMode: "apimart", baseURL: "https://www.fhl.mom" }), false);
+  assert.equal(policy.isOfficialFHLProfile({ apiMode: "apimart", baseURL: "https://www.007.team" }), false);
   assert.equal(policy.isOfficialFHLProfile({ apiMode: "images", baseURL: "https://example.invalid" }), false);
   assert.equal(
-    policy.effectiveProviderMode({ apiMode: "images", baseURL: "https://www.fhl.mom" }, "images", "responses"),
+    policy.effectiveProviderMode({ apiMode: "images", baseURL: "https://www.007.team" }, "images", "responses"),
     "responses",
   );
   assert.equal(

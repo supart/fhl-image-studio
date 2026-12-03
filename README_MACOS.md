@@ -1,4 +1,4 @@
-# FHL Studio V2.0.5.1 for macOS
+# FHL Studio V2.0.6 macOS 安装与升级说明
 
 ## 系统要求
 
@@ -8,10 +8,10 @@
 
 ## 下载与校验
 
-GitHub Release 提供以下三个文件：
+普通用户下载 DMG 即可安装。校验和文件用于核对下载完整性，源码 ZIP 供开发者使用。
 
-- `FHL-Image-Studio-Desktop-V2.0.5.1-macOS-Universal.dmg`
-- `FHL-Image-Studio-Desktop-V2.0.5.1-Source.zip`
+- `FHL-Image-Studio-Desktop-V2.0.6-macOS-Universal.dmg`
+- `FHL-Image-Studio-Desktop-V2.0.6-Source.zip`
 - `SHA256SUMS.txt`
 
 将三个文件下载到同一目录后，可以在终端中校验：
@@ -20,19 +20,19 @@ GitHub Release 提供以下三个文件：
 shasum -a 256 -c SHA256SUMS.txt
 ```
 
-也可以只对 DMG 运行 `shasum -a 256`，再与 `SHA256SUMS.txt` 中同名文件的值比较。
+只下载了 DMG 时，运行 `shasum -a 256 FHL-Image-Studio-Desktop-V2.0.6-macOS-Universal.dmg`，与 `SHA256SUMS.txt` 中同名文件的值比较。
 
 ## 安装与首次打开
 
 1. 打开 DMG，将 `FHL Studio.app` 拖入 `Applications`。
-2. 本版使用 ad-hoc 签名和 hardened runtime，未使用 Developer ID 签名，也未进行 Apple 公证。首次启动请在 Finder 中右键 `FHL Studio.app`，选择“打开”，再确认系统提示。
+2. 从“应用程序”打开 `FHL Studio.app`。本版采用 ad-hoc 签名和 hardened runtime，未进行 Apple 公证。
 3. 进入应用内的 FHL 配置，保存自己的 Images API Key，点击“拉取模型”并选择上游返回的任意模型。`gpt-image-2` 系列会高亮显示，其他模型仍可点击选择。新安装不会自带可用 API，也不会预选生图模型。
 
-如果直接双击被 Gatekeeper 阻止，请不要修改应用包内容；回到 Finder 使用右键“打开”完成首次授权。替换安装新版本后，macOS 可能会再次要求确认。
+如果 macOS 因无法验证开发者而阻止首次启动，请确认下载来源和校验和，然后在“系统设置 → 隐私与安全性”找到刚被阻止的 FHL Studio，点“仍要打开”并按提示确认。详见 [Apple 关于在 Mac 上安全地打开 App 的说明](https://support.apple.com/zh-cn/102445)。
 
 ## 从旧版升级
 
-将新版本拖入 `Applications`，出现提示时选择“替换”。替换应用本体不会主动迁移、清除或覆盖以下用户数据：
+退出旧版本，再将新版拖入 `Applications`，出现提示时选择“替换”。首次启动会将旧官方 Images/Responses 配置中的 API 地址更新为 `https://www.007.team`，保留已选模型、槽位和凭据关联。以下用户数据保留在本机：
 
 - `~/Pictures/FHL Studio` 中的图片与输出
 - `~/Library/Application Support/fhl-studio` 中的应用配置和工作数据
@@ -41,16 +41,10 @@ shasum -a 256 -c SHA256SUMS.txt
 
 因此，同一 macOS 账户升级后可能继续读取该账户原有的配置、历史和 Keychain 凭据。这不表示 DMG 内含这些数据；在新 Mac 或新用户账户中启动时，应用会保持默认未配置状态。
 
-## V2.0.5.1 重点
+## V2.0.6 重点
 
-- 保留 V2.0.4 已恢复的完整工作区和 V2.0.3 紧凑蓝灰 Fluent 视觉，macOS 原生宿主能力不变。
-- FHL 配置新增 Images Key 模型拉取和全局手动选择：模型列表不再写死，所有上游返回的非空模型 ID 都可点击选择；`gpt-image-2` 系列按动态前缀规则高亮，其他模型保持灰色提示但不禁用。
-- 背景选择永久显示：精确 `gpt-image-2` 显示但禁用透明，所有带版本号或后缀的 `gpt-image-2.x` / `gpt-image-2-*` 模型（包括 2.5、2.6 及未来 2.x）支持普通图像或透明 PNG；其他模型仍可选普通图像但透明控件禁用。透明结果必须通过真实 Alpha 像素校验。
-- 新配置必须先选择模型；旧 V2.0.4 配置缺少模型字段时兼容迁移到 `gpt-image-2`。
-- 恢复一键配置、完整 FHL 配置、Images/Responses 模式切换、文生图/图生图切换、输出目录入口、状态栏与完整历史面板。
-- 保留 10 个 FHL Images API 槽、连续生成、批量任务、动态模型、标注、本地编辑和 360 工作台。
-- 继续使用 macOS Keychain、WKWebView、原生文件及目录面板、Finder 操作、原生拖拽和 `⌘` 快捷键。
-- 主程序同时包含 arm64 与 x86_64，最低系统版本统一为 macOS 13.0。
+- 生图、编辑、模型拉取、提示词优化和图片反推统一使用新的 FHL API 地址。
+- 在已有账户上升级可沿用 Key 和自选模型。自定义中转、注册及推广链接继续使用原地址。
 
 ## 发布包边界
 
@@ -74,4 +68,4 @@ DMG 只包含 `FHL Studio.app`、Applications 快捷入口和本说明。正式�
 
 ## 开源
 
-与 DMG 对应的干净源码位于同一 GitHub Release 的 `FHL-Image-Studio-Desktop-V2.0.5.1-Source.zip`。本项目按 GNU AGPLv3 提供对应源码。
+与 DMG 对应的源码包为 `FHL-Image-Studio-Desktop-V2.0.6-Source.zip`，包含中文发布说明 `RELEASE_NOTES_MACOS_V2.0.6.md`。本项目按 GNU AGPLv3 提供对应源码。

@@ -15,7 +15,7 @@ import {
 } from "./profiles";
 
 export const FHL_INVITE_CODE = "LPUH6EEHGK3R";
-export const FHL_REGISTER_URL = `${ProviderPolicy.fhl.baseURL}/register?aff=${FHL_INVITE_CODE}`;
+export const FHL_REGISTER_URL = `https://www.fhl.mom/register?aff=${FHL_INVITE_CODE}`;
 
 type FHLProfileActions = Pick<
   StudioState,

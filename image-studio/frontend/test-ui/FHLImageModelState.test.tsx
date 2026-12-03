@@ -10,7 +10,7 @@ const officialProfiles = [
     name: "FHL Images 1",
     apiMode: "images" as const,
     requestPolicy: "openai" as const,
-    baseURL: "https://www.fhl.mom",
+    baseURL: "https://www.007.team",
     textModelID: "",
     imageModelID: "gpt-image-2.5-flare",
     imageModelSelectionStatus: "selected" as const,
@@ -24,7 +24,7 @@ const officialProfiles = [
     name: "FHL Responses 1",
     apiMode: "responses" as const,
     requestPolicy: "openai" as const,
-    baseURL: "https://www.fhl.mom",
+    baseURL: "https://www.007.team",
     textModelID: "gpt-5.5",
     imageModelID: "gpt-image-2.5-flare",
     imageModelSelectionStatus: "selected" as const,
@@ -77,7 +77,7 @@ describe("FHL image model state", () => {
     expect(state.backgroundMode).toBe("opaque");
     expect(state.workspaces[0].backgroundMode).toBe("opaque");
     expect(state.profiles
-      .filter((profile) => profile.baseURL === "https://www.fhl.mom")
+      .filter((profile) => profile.baseURL === "https://www.007.team")
       .every((profile) => profile.imageModelID === "gpt-image-2"))
       .toBe(true);
     expect(state.profiles.find((profile) => profile.id === customProfile.id)?.imageModelID)

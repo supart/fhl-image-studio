@@ -1,4 +1,4 @@
-# FHL Image Studio 方汤圆修改版 V2.0.5.1
+# FHL Image Studio 方汤圆修改版 macOS V2.0.6
 
 > 开源致谢：Image-Studio 原作者 RoseKhlifa
 >
@@ -6,7 +6,7 @@
 >
 > 方汤圆修改版项目地址：https://github.com/supart/fhl-image-studio
 
-FHL Image Studio 方汤圆修改版是基于 Image-Studio 的独立修改发行版，面向桌面端图片生成、图生图、编辑和提示词工作流。本仓库当前开发版本为桌面版 `V2.0.5.1`，采用 AGPLv3 发布，不内置任何 API Key、测试图片或个人本机配置。
+FHL Image Studio 方汤圆修改版是基于 Image-Studio 的独立修改发行版，面向桌面端图片生成、图生图、编辑和提示词工作流。macOS `V2.0.6` 使用 FHL 的新 API 地址 `https://www.007.team`。项目采用 AGPLv3，首次安装请配置自己的 API Key。安装和覆盖升级步骤见 [macOS 中文安装说明](./README_MACOS.md)。
 
 本项目与上游原项目无隶属、背书或维护关系。请在二次分发、公开部署或网络服务使用时遵守 AGPLv3 的源码提供义务。
 
@@ -60,7 +60,9 @@ Photoshop UXP 插件是与桌面版、安卓版并列的独立销售项目。它
 - [功能说明](./docs/features.md)
 - [数据位置与故障排除](./docs/troubleshooting.md)
 - [构建与发布](./docs/build.md)
-- [V2.0.5.1 开发工作流](./docs/development-workflow.md)
+- [开发工作流](./docs/development-workflow.md)
+- [macOS V2.0.6 地址迁移说明](./docs/changes/2026-12-03-macos-v2.0.6-fhl-endpoint.md)
+- [macOS V2.0.6 中文发布说明](./RELEASE_NOTES_MACOS_V2.0.6.md)
 - [项目结构](./docs/project-structure.md)
 - [V2.0.4 开发发布说明](./RELEASE_NOTES_DESKTOP_V2.0.4.md)
 - [macOS V2.0.5 发布说明](./RELEASE_NOTES_MACOS_V2.0.5.md)
@@ -70,7 +72,7 @@ Photoshop UXP 插件是与桌面版、安卓版并列的独立销售项目。它
 
 单批实现和排错过程记录在 [`docs/changes/`](./docs/changes/)；`PROJECT_CONTEXT.md` 只用于当前开发断点和接手恢复，不作为长期产品说明。
 
-V2.0.5.1 的本地 Git、分层检查、批次记录和里程碑归档遵循 [开发工作流](./docs/development-workflow.md)。历史版本目录保持只读。
+本地 Git、分层检查、批次记录和里程碑归档遵循 [开发工作流](./docs/development-workflow.md)。历史版本目录保持只读。
 
 ## 运行源码版
 

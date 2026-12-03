@@ -30,6 +30,7 @@ import { normalizeLocalEditLens } from "../localEdit/lens";
 import {
   ACTIVE_PROFILE_LS_KEY,
   PROFILES_LS_KEY,
+  migrateStoredFHLEndpoint,
   normalizeFHLImagesPoolSlot,
   normalizeFHLPoolPerAPIConcurrencyLimit,
   tryParseProfile,
@@ -156,7 +157,12 @@ export function loadStoredProfiles(): UpstreamProfile[] {
     if (!raw) return [];
     const arr = JSON.parse(raw);
     if (!Array.isArray(arr)) return [];
-    return arr.map((x) => tryParseProfile(x)).filter((p): p is UpstreamProfile => p !== null);
+    const migrated = arr.map(migrateStoredFHLEndpoint);
+    if (migrated.some((row, i) => row !== arr[i])) {
+      // Preserve unknown fields. A failed write can be retried on next launch.
+      try { localStorage.setItem(PROFILES_LS_KEY, JSON.stringify(migrated)); } catch {}
+    }
+    return migrated.map(tryParseProfile).filter((p): p is UpstreamProfile => p !== null);
   } catch {
     return [];
   }

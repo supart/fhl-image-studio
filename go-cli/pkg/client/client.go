@@ -162,8 +162,6 @@ func RequestAndExtractWithRetriesAndPartial(
 	}
 }
 
-const fhlBaseURLForImageRouting = "https://www.fhl.mom"
-
 var safeFHLImagesExactSizes = map[string]struct{}{
 	"1024x1024": {},
 	"1536x1024": {},
@@ -222,15 +220,7 @@ func hasMultipleEditSources(opts Options) bool {
 }
 
 func isFHLBaseURL(raw string) bool {
-	return normalizeBaseURLForFHLComparison(raw) == normalizeBaseURLForFHLComparison(fhlBaseURLForImageRouting)
-}
-
-func normalizeBaseURLForFHLComparison(raw string) string {
-	cleaned := strings.TrimRight(strings.TrimSpace(raw), "/")
-	for strings.HasSuffix(strings.ToLower(cleaned), "/v1") {
-		cleaned = strings.TrimRight(cleaned[:len(cleaned)-3], "/")
-	}
-	return strings.ToLower(cleaned)
+	return CanonicalFHLBaseURL(raw, false) == FHLBaseURL
 }
 
 func isExactSizeString(raw string) bool {

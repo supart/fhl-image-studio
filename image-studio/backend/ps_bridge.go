@@ -1512,9 +1512,7 @@ func psBridgeSupportsMask(input PSBridgeProfileInput) bool {
 	if input.APIMode != "images" || input.ImagesNewAPICompat {
 		return false
 	}
-	baseURL := strings.TrimRight(strings.ToLower(strings.TrimSpace(input.BaseURL)), "/")
-	baseURL = strings.TrimSuffix(baseURL, "/v1")
-	return baseURL != "https://www.fhl.mom"
+	return client.CanonicalFHLBaseURL(input.BaseURL, false) != client.FHLBaseURL
 }
 
 var psBridgeAspectPresetSet = map[string]bool{

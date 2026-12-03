@@ -1,3 +1,5 @@
+import { canonicalFHLBaseURL, FHL_BASE_URL } from "./fhlEndpoint.js";
+
 export const DEFAULT_TEXT_MODEL = "gpt-5.5";
 export const DEFAULT_IMAGE_MODEL = "gpt-image-2";
 export const DEFAULT_SIZE = "1024x1024";
@@ -13,7 +15,7 @@ export const OPENAI_IMAGE_MAX_PIXELS = 8_294_400;
 export const OPENAI_IMAGE_MAX_SIDE = 3_840;
 export const OPENAI_IMAGE_ALIGNMENT = 16;
 export const OPENAI_IMAGE_MAX_ASPECT = 3;
-export const FHL_BASE_URL = "https://www.fhl.mom";
+export { FHL_BASE_URL };
 
 const NO_PROMPT_REVISION_INSTRUCTIONS = "You are a tool runner. Pass the user prompt to image_generation VERBATIM. DO NOT rewrite, expand, polish, or revise it in any way. Use the exact text the user gave.";
 const SAFE_IMAGE_TOOL_INSTRUCTIONS = "Use the image_generation tool and return an image result, not a text-only answer. If the user's wording is ambiguous or may trigger a safety refusal, adapt it into a policy-compliant visual prompt while preserving the creative intent.";
@@ -304,7 +306,7 @@ export function buildResponsesImageTool(payload, sourceDataURLs, options = {}) {
 export function shouldDisablePartialImagesForFHLExactResponses(payload, size) {
   const apiMode = String(payload?.apiMode || "responses").trim();
   if (apiMode && apiMode !== "responses") return false;
-  if (normalizeBaseURL(payload?.baseURL) !== FHL_BASE_URL) return false;
+  if (canonicalFHLBaseURL(normalizeBaseURL(payload?.baseURL)) !== FHL_BASE_URL) return false;
   if (!normalizeImageModel(payload?.imageModelID).toLowerCase().startsWith("gpt-image-2")) return false;
   const normalizedSize = String(size || payload?.size || "").trim().toLowerCase();
   return normalizedSize !== "" && normalizedSize !== "auto" && parseSizeValue(normalizedSize) !== null;

@@ -21,7 +21,7 @@ func TestSyncCLIConfigPortablePreservesExistingKey(t *testing.T) {
 
 	result, err := NewService().SyncCLIConfig(CLIConfigSyncInput{
 		APIMode:            "images",
-		BaseURL:            "https://www.fhl.mom\n",
+		BaseURL:            "https://www.007.team\n",
 		ImagesNewAPICompat: true,
 		Size:               "9:16@2K",
 		PartialImages:      9,

@@ -26,7 +26,7 @@ import (
 var assets embed.FS
 
 const (
-	packageVersion = "2.0.5.1"
+	packageVersion = "2.0.6"
 	defaultE2EPort = 9230
 )
 

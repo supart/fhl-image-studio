@@ -7,7 +7,7 @@ const profile = {
   id: "slot-1",
   name: "FHL-1 Images",
   apiMode: "images" as const,
-  baseURL: "https://www.fhl.mom",
+  baseURL: "https://www.007.team",
 };
 
 function props(overrides: Record<string, unknown> = {}) {

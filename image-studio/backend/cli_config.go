@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/yuanhua/image-gptcodex/pkg/client"
 )
 
 const cliEnvFileName = "cli.env.local"
@@ -66,7 +68,7 @@ func (s *Service) SyncCLIConfig(input CLIConfigSyncInput) (CLIConfigSyncResult, 
 			apiKey = previous["IMAGE_STUDIO_API_KEY"]
 		}
 	}
-	baseURLDefault := "https://www.fhl.mom"
+	baseURLDefault := client.FHLBaseURL
 	if apiMode == "runninghub" {
 		baseURLDefault = "http://127.0.0.1:8117"
 	}

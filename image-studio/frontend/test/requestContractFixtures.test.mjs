@@ -62,7 +62,7 @@ test("future GPT Image 2.x models keep transparent output in both request routes
   const requestPayloads = await import(requestPayloadsURL.href);
   const request = completePayload({
     apiMode: "images",
-    baseURL: "https://www.fhl.mom",
+    baseURL: "https://www.007.team",
     prompt: "transparent product cutout",
     imageModelID: "gpt-image-2.6-sunburst",
     outputFormat: "jpeg",
@@ -85,7 +85,7 @@ test("opaque-only and unknown models cannot emit transparent request parameters"
   for (const imageModelID of ["gpt-image-2", "gpt-image-20", "custom-image-model"]) {
     const request = completePayload({
       apiMode: "images",
-      baseURL: "https://www.fhl.mom",
+      baseURL: "https://www.007.team",
       prompt: "opaque fallback",
       imageModelID,
       outputFormat: "jpeg",

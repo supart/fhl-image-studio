@@ -63,7 +63,7 @@ describe("APICredentialLibrary", () => {
     Object.assign(mocks.state, {
       profiles: [
         profile("FHL-1 Images", "images", {
-          baseURL: "https://www.fhl.mom",
+          baseURL: "https://www.007.team",
           imageModelID: "gpt-image-2",
           fhlImagesPoolSlot: 1,
           fhlImagesPoolKeyHint: "ABCD",
