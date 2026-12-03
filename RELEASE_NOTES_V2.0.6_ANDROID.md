@@ -19,4 +19,4 @@
 
 本地前端测试 445/445、Android JVM 测试 72/72、Worker 测试 5/5、TypeScript、Android 前端构建、Gradle Release Lint 和 Debug 构建通过。画布缩放和参考图在离线 Chromium 合成图上通过像素回归；文本配置以本地模拟模型响应验证。
 
-**本地候选尚未完成正式签名 APK 构建、最终 Release 安全扫描或最终 APK 的 Android 模拟器验收；不得将本文件当成已正式发布的验收结论。** Release APK、哈希、发布日期和签名结果应在门禁通过后补齐。
+正式 APK 的签名、SHA-256 和安全扫描结果见随包校验文件及本地审核记录。最终 APK 的全新安装、从 V2.0.5 正式版覆盖升级、Android 系统返回键和线上 API 仍需单独验证。本说明不代表已在 GitHub 发布。

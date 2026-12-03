@@ -25,8 +25,7 @@
 
 - 正式包使用原包名和 V2.0.4 正式签名，覆盖升级可保留该正式包的数据；模型目录身份或配置变化后，需在 FHL Images 十槽页重新验证并保存统一模型。
 - Debug 外测包使用独立包名 `top.fangtangyuan.fhlstudio.android.debug` 和 Android Debug 证书，可与正式包并存；它不继承正式包配置，不能验证正式版原地升级。
-- 用户报告：Android 手机上安装测试通过；该结果为用户反馈，不代表本轮正式签名包已完成构建或本轮独立复验。
-- 本地 Debug 候选的功能和哈希记录见本地忽略的 `release-assets/`，Debug APK 不是正式 Release 附件。
+- V2.0.6 的本地 Debug 测试与正式 APK 验收分别记录；从 V2.0.5 正式版覆盖升级需以正式 APK 单独验证。
 
 ## 构建与验证
 
@@ -52,6 +51,6 @@ $env:IMAGE_STUDIO_BUILD_ID='android-v2.0.6-debug'
 
 ## 发布状态
 
-V2.0.6 当前为本地发布准备候选。正式签名 APK 与最终设备验收仍待完成；未推送分支、未创建 Tag 或 GitHub Release。已发布基线为 v2.0.5-android。
+V2.0.6 当前为本地发布准备候选；已发布的基线为 v2.0.5-android。最终附件、证书、哈希和设备验收结果以本版随包审核记录为准。
 
 本仓库和正式 APK 不得包含 API Key、用户图片、生成历史、任务日志、Keystore 或签名密码。许可证见 [LICENSE](./LICENSE)，上游署名见 [NOTICE.md](./NOTICE.md)。
