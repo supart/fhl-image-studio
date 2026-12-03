@@ -1,3 +1,9 @@
+## Windows V2.0.6 development baseline - 2026-12-03
+
+- Start from the clean local V2.0.5 Windows candidate at 381f9f3; remote main is its ancestor and no Windows V2.0.5 release tag exists.
+- Set the single product version source to 2.0.6 / V2.0.6 and synchronize active Wails, frontend, CLI, and E2E metadata.
+- Add development handoff and draft release notes. No V2.0.6 feature requirements were supplied, so product behavior and release packages remain unchanged.
+- Preserve the complete Windows V2.0.5 compatibility contract. Verification results are recorded in docs/changes/2026-12-03-windows-v2.0.6-development-baseline.md.
 # CHANGELOG
 
 ## Windows V2.0.5 GPT Image 2.x 目录扩展 - 2026-11-10

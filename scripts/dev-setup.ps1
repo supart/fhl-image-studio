@@ -4,10 +4,10 @@ param()
 $ErrorActionPreference = "Stop"
 
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..")).Path
-$expectedBranch = "codex/windows-v2.0.5-development"
+$expectedBranch = "codex/windows-v2.0.6-development"
 $expectedOrigin = "https://github.com/supart/fhl-image-studio.git"
-$baselineRef = "release/windows-v2.0.4"
-$baselineCommit = "f429b31a7360cd1561a1a3efc40c24a388053c06"
+$baselineRef = "release/windows-v2.0.5"
+$baselineCommit = "381f9f39f2001d6dbb7f0624e05eb086170d181d"
 
 function Invoke-GitText {
   param([string[]]$Arguments)
@@ -43,7 +43,7 @@ try {
   $upstream = ""
 }
 if (-not [string]::IsNullOrWhiteSpace($upstream)) {
-  throw "The V2.0.5 branch must not track an upstream branch. Found '$upstream'."
+  throw "The V2.0.6 branch must not track an upstream branch. Found '$upstream'."
 }
 
 $pushUrl = ""
@@ -61,12 +61,12 @@ $baselineResolved = Invoke-GitText @("rev-parse", "$baselineRef^{commit}")
 Assert-Equal "Baseline ref" $baselineResolved $baselineCommit
 & git -C $root merge-base --is-ancestor $baselineCommit $head
 if ($LASTEXITCODE -ne 0) {
-  throw "Current HEAD $head is not based on the V2.0.4 release-result baseline $baselineCommit."
+  throw "Current HEAD $head is not based on the V2.0.5 candidate baseline $baselineCommit."
 }
 
 $manifest = Get-Content -Raw (Join-Path $root "product-version.json") | ConvertFrom-Json
-if ([string]$manifest.version -ne "2.0.5" -or [string]$manifest.displayVersion -ne "V2.0.5" -or [string]$manifest.windowsTag -ne "windows-v2.0.5-release") {
-  throw "product-version.json is not the V2.0.5 development manifest."
+if ([string]$manifest.version -ne "2.0.6" -or [string]$manifest.displayVersion -ne "V2.0.6" -or [string]$manifest.windowsTag -ne "windows-v2.0.6-release") {
+  throw "product-version.json is not the V2.0.6 development manifest."
 }
 
 & node (Join-Path $root "scripts\sync-version-metadata.mjs") --check
@@ -85,7 +85,7 @@ if ($LASTEXITCODE -ne 0) {
   throw "Development environment doctor reported failures."
 }
 
-Write-Output "V2.0.5 local development environment is ready."
+Write-Output "V2.0.6 local development environment is ready."
 Write-Output "Branch: $branch"
 Write-Output "Baseline ancestor: $baselineCommit"
 Write-Output "Hooks: .githooks"

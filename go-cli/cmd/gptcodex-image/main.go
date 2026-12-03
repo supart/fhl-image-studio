@@ -42,7 +42,7 @@ const (
 	defaultOutputFormat  = "png"
 )
 
-var packageVersion = "V2.0.5"
+var packageVersion = "V2.0.6"
 
 var errImageModelCatalogValidation = errors.New("image_model_not_validated")
 

@@ -87,6 +87,12 @@ replaceOne(
   `set "EXE=%ROOT%\\image-studio\\build\\bin\\${expectedExeBase}.exe"`,
   "desktop E2E executable",
 );
+replaceOne(
+  ".github/workflows/release.yml",
+  /^        default: windows-v\d+\.\d+\.\d+-release$/m,
+  `        default: ${windowsTag}`,
+  "Windows release workflow default tag",
+);
 
 const requiredPaths = [
   "scripts/package-windows-portable.ps1",
