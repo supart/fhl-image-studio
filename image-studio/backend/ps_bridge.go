@@ -1514,7 +1514,7 @@ func psBridgeSupportsMask(input PSBridgeProfileInput) bool {
 	}
 	baseURL := strings.TrimRight(strings.ToLower(strings.TrimSpace(input.BaseURL)), "/")
 	baseURL = strings.TrimSuffix(baseURL, "/v1")
-	return baseURL != "https://www.fhl.mom"
+	return baseURL != "https://www.007.team"
 }
 
 var psBridgeAspectPresetSet = map[string]bool{

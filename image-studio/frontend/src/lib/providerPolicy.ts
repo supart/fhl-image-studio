@@ -5,7 +5,8 @@ export type FHLTransportMode = "images" | "responses";
 
 export const ProviderPolicy = Object.freeze({
   fhl: Object.freeze({
-    baseURL: "https://www.fhl.mom",
+    baseURL: "https://www.007.team",
+    legacyBaseURL: "https://www.fhl.mom",
     textModelID: "gpt-5.5",
     imageModelID: "gpt-image-2",
   }),
@@ -30,6 +31,19 @@ export function normalizeProviderBaseURL(mode: APIMode, value: string): string {
   return normalized;
 }
 
+export function migrateLegacyFHLBaseURL(value: string): string {
+  const normalized = cleanBaseURL(value).replace(/\/v1$/i, "").toLowerCase();
+  return normalized === ProviderPolicy.fhl.legacyBaseURL
+    ? ProviderPolicy.fhl.baseURL
+    : value;
+}
+
+export function migrateLegacyFHLProfile(profile: UpstreamProfile): UpstreamProfile {
+  if (profile.apiMode !== "images" && profile.apiMode !== "responses") return profile;
+  const baseURL = migrateLegacyFHLBaseURL(profile.baseURL);
+  return baseURL === profile.baseURL ? profile : { ...profile, baseURL };
+}
+
 export function isOfficialFHLProfile(
   profile: ProviderLike | null | undefined,
   fallback: Partial<ProviderLike> = {},
@@ -37,7 +51,7 @@ export function isOfficialFHLProfile(
   const apiMode = profile?.apiMode ?? fallback.apiMode;
   const baseURL = profile?.baseURL || fallback.baseURL || "";
   return (apiMode === "images" || apiMode === "responses")
-    && normalizeProviderBaseURL(apiMode, baseURL) === ProviderPolicy.fhl.baseURL;
+    && migrateLegacyFHLBaseURL(normalizeProviderBaseURL(apiMode, baseURL)) === ProviderPolicy.fhl.baseURL;
 }
 
 export function effectiveProviderMode(

@@ -5,6 +5,7 @@
 测试对象：
 
 - 上游：`https://www.fhl.mom`
+- 历史实测记录（2026-06-23）：该地址已弃用；V2.0.6 活动地址为 `https://www.007.team`，本记录未在新地址复测。
 - 模型：`gpt-image-2`
 - API 模式：Images API
 - request policy：`openai`

@@ -78,7 +78,7 @@ test("FHL exact-size gpt-image-2 Responses disables partial previews for stable 
     textModelID: "gpt-5.5",
     requestPolicy: "openai",
     apiMode: "responses",
-    baseURL: "https://www.fhl.mom",
+    baseURL: "https://www.007.team",
   }, []);
   assert.equal(payload.tools[0].partial_images, 0);
   assert.match(payload.instructions, /9:16/);
@@ -106,7 +106,7 @@ test("FHL exact-size gpt-image-2 Responses adds Chinese aspect suffix by orienta
       textModelID: "gpt-5.5",
       requestPolicy: "openai",
       apiMode: "responses",
-      baseURL: "https://www.fhl.mom",
+      baseURL: "https://www.007.team",
     }, []);
     const text = payload.input[0].content[0].text;
     assert.equal(payload.tools[0].partial_images, 0);

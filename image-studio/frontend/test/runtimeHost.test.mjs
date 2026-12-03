@@ -1420,7 +1420,7 @@ test("runtimeHost returns sanitized upstream model IDs from the browser probe", 
     };
   }, async () => {
     const runtimeHost = await loadRuntimeHost();
-    const result = await runtimeHost.probeCurrentUpstream("https://www.fhl.mom", "sk-browser");
+    const result = await runtimeHost.probeCurrentUpstream("https://www.007.team", "sk-browser");
     assert.deepEqual(result, {
       modelCount: 6,
       models: ["gpt-5.7", "gpt-5.6-sol"],

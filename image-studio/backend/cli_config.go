@@ -68,7 +68,7 @@ func (s *Service) SyncCLIConfig(input CLIConfigSyncInput) (CLIConfigSyncResult, 
 			apiKey = previous["IMAGE_STUDIO_API_KEY"]
 		}
 	}
-	baseURLDefault := "https://www.fhl.mom"
+	baseURLDefault := "https://www.007.team"
 	if apiMode == "runninghub" {
 		baseURLDefault = "http://127.0.0.1:8117"
 	}

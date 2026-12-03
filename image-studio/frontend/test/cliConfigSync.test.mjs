@@ -33,7 +33,7 @@ test("syncCLIConfig posts full FHL defaults to local endpoint", async () => {
   assert.deepEqual(body, {
     apiKey: "test-key",
     clearAPIKey: false,
-    baseURL: "https://www.fhl.mom",
+    baseURL: "https://www.007.team",
     apiMode: "images",
     requestPolicy: "openai",
     imagesNewAPICompat: true,
@@ -107,13 +107,13 @@ test("syncCLIConfig forwards validated transparent image-model metadata", async 
     imageModelID: "gpt-image-2.5-flare",
     backgroundMode: "transparent",
     validatedAt: "1730860000000",
-    catalogBaseURL: "https://www.fhl.mom",
+    catalogBaseURL: "https://www.007.team",
   });
 
   assert.equal(captured.imageModelID, "gpt-image-2.5-flare");
   assert.equal(captured.backgroundMode, "transparent");
   assert.equal(captured.validatedAt, "1730860000000");
-  assert.equal(captured.catalogBaseURL, "https://www.fhl.mom");
+  assert.equal(captured.catalogBaseURL, "https://www.007.team");
 });
 
 test("Vite CLI env writer preserves validation metadata and background mode", async () => {

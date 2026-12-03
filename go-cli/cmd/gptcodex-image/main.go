@@ -31,7 +31,7 @@ import (
 )
 
 const (
-	defaultBaseURL       = "https://www.fhl.mom"
+	defaultBaseURL       = "https://www.007.team"
 	defaultRunningHubURL = "http://127.0.0.1:8117"
 	defaultAPIMode       = string(client.APIModeResponses)
 	defaultRequestPolicy = string(client.RequestPolicyOpenAI)

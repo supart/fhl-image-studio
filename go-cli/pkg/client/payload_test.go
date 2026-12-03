@@ -149,7 +149,7 @@ func TestBuildPayloadDisablesPartialImagesForFHLExactResponses(t *testing.T) {
 	raw, err := BuildPayload(Options{
 		Prompt:       "ratio test",
 		Size:         "864x1536",
-		BaseURL:      "https://www.fhl.mom",
+		BaseURL:      "https://www.007.team",
 		APIMode:      APIModeResponses,
 		ImageModelID: "gpt-image-2",
 	})
@@ -191,7 +191,7 @@ func TestBuildPayloadAddsFHLAspectPromptSuffixByOrientation(t *testing.T) {
 			raw, err := BuildPayload(Options{
 				Prompt:       "ratio matrix test",
 				Size:         tt.size,
-				BaseURL:      "https://www.fhl.mom",
+				BaseURL:      "https://www.007.team",
 				APIMode:      APIModeResponses,
 				ImageModelID: "gpt-image-2",
 			})

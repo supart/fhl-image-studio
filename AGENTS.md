@@ -6,7 +6,7 @@
 - Branch: codex/windows-v2.0.6-development.
 - Starting commit: 381f9f39f2001d6dbb7f0624e05eb086170d181d, the clean local Windows V2.0.5 candidate after the 2026-11-10 refresh. It was not formally released.
 - product-version.json is the sole product version source. Sync active metadata with node scripts/sync-version-metadata.mjs --write and verify with --check.
-- No V2.0.6 business feature has been specified yet. Until requirements arrive, make only version-baseline and handoff-document changes; do not add product behavior or create release packages.
+- Current V2.0.6 feature request: update the Windows FHL API and promotion address to https://www.007.team, keep invite code LPUH6EEHGK3R, and migrate only saved profiles that exactly match the legacy FHL host. Do not infer additional feature changes.
 
 ## Scope and safety
 
@@ -24,6 +24,7 @@ V2.0.6 must retain the complete Windows V2.0.5 behavior unless a later user requ
 - Default text model remains gpt-5.6-sol.
 - Text-model and Images API configuration, credentials, and model catalogs stay independent.
 - Keep existing FHL, APIMart, and RunningHub profiles and configuration flows unchanged.
+- Use https://www.007.team as the active FHL API and registration host; migrate exact legacy FHL profile URLs while preserving credentials and profile settings.
 - Show exact GPT Image 2.x models returned by the active provider catalog; keep unavailable models visible but disabled with their reason.
 - gpt-image-2 keeps ordinary-image and legacy green-screen compatibility behavior.
 - Eligible exact GPT Image 2.5+ models may use transparent PNG only when provider, model, and route capabilities allow it; validate real Alpha.

@@ -6,7 +6,7 @@ import { localFHLConfigFromCLIEnv } from "../dev/localFHLConfigFallback.ts";
 test("local FHL config falls back to the current CLI Images profile", () => {
   const config = localFHLConfigFromCLIEnv({
     IMAGE_STUDIO_API_KEY: "runtime-secret",
-    IMAGE_STUDIO_UPSTREAM_BASE_URL: "https://www.fhl.mom",
+    IMAGE_STUDIO_UPSTREAM_BASE_URL: "https://www.007.team",
     IMAGE_STUDIO_API_MODE: "images",
     IMAGE_STUDIO_REQUEST_POLICY: "openai",
     IMAGE_STUDIO_TEXT_MODEL: "gpt-5.5",
@@ -15,7 +15,7 @@ test("local FHL config falls back to the current CLI Images profile", () => {
 
   assert.deepEqual(config, {
     apiKey: "runtime-secret",
-    baseURL: "https://www.fhl.mom",
+    baseURL: "https://www.007.team",
     apiMode: "images",
     requestPolicy: "openai",
     textModelID: "gpt-5.5",

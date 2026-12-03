@@ -32,6 +32,9 @@ test("desktop FHL setup uses ten independent Images slots while Android retains 
   assert.match(profiles, /export function hasUsableFHLConfiguration/);
   assert.match(fhlAPI, /export async function configureFHLProfilesWithSharedAPIKey/);
   assert.match(fhlAPI, /export async function verifyFHLImageCapability/);
+  assert.match(fhlAPI, /FHL_INVITE_CODE = "LPUH6EEHGK3R"/);
+  assert.match(fhlAPI, /FHL_REGISTER_URL = `\$\{ProviderPolicy\.fhl\.baseURL\}\/register\?aff=\$\{FHL_INVITE_CODE\}`/);
+  assert.match(source("../../../顶部推广信息.txt"), /注册链接=https:\/\/www\.007\.team\/register\?aff=LPUH6EEHGK3R/);
 
   assert.match(quickModal, /if \(!isAndroid\) return <DesktopFHLQuickConfigModal/);
   assert.match(quickModal, /function DesktopFHLQuickConfigModal/);

@@ -78,7 +78,7 @@ function loadConfig(explicitPath) {
   }
   return {
     configPath,
-    baseURL: process.env.FHL_BASE_URL || fileConfig.baseURL || "https://www.fhl.mom",
+    baseURL: process.env.FHL_BASE_URL || fileConfig.baseURL || "https://www.007.team",
     apiKey,
     textModelID: process.env.FHL_TEXT_MODEL || fileConfig.textModelID || "gpt-5.5",
     imageModelID: process.env.FHL_IMAGE_MODEL || fileConfig.imageModelID || "gpt-image-2",

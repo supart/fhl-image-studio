@@ -1,12 +1,15 @@
 # FHL Image Studio Windows Desktop V2.0.6 — Development Draft
 
-Status: Development baseline. Specific feature requirements are pending user confirmation. This is not a release announcement and no release package has been created.
+Status: Development update. This is not a release announcement and no release package has been created.
 
-V2.0.6 starts from the clean local Windows V2.0.5 candidate commit 381f9f39f2001d6dbb7f0624e05eb086170d181d. This baseline changes version metadata and development handoff documents only; product behavior remains unchanged.
+V2.0.6 starts from the clean local Windows V2.0.5 candidate commit 381f9f39f2001d6dbb7f0624e05eb086170d181d. This development update is limited to the FHL endpoint, exact legacy-profile migration, and promotion-link address requested for V2.0.6; no unrelated product behavior is included.
 
-## Feature changes
+## Development changes
 
-To be completed after the user provides V2.0.6 requirements. No new product functionality is included in this draft.
+- Windows FHL API defaults, provider routing, and the top-bar registration link now use `https://www.007.team`.
+- Saved Profiles using the exact previous FHL host migrate to the new base URL on load, including legacy `/v1` and trailing-slash forms. Profile credentials, models, and other settings are preserved; custom hosts are unchanged.
+- The registration invite code remains `LPUH6EEHGK3R`.
+- No other business behavior is changed in this development update.
 
 ## Compatibility baseline
 

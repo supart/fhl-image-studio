@@ -20,7 +20,7 @@ export function localFHLConfigFromCLIEnv(
 
   return {
     apiKey,
-    baseURL: clean(env.IMAGE_STUDIO_UPSTREAM_BASE_URL) || "https://www.fhl.mom",
+    baseURL: clean(env.IMAGE_STUDIO_UPSTREAM_BASE_URL) || "https://www.007.team",
     apiMode,
     requestPolicy: clean(env.IMAGE_STUDIO_REQUEST_POLICY).toLowerCase() === "compat" ? "compat" : "openai",
     textModelID: clean(env.IMAGE_STUDIO_TEXT_MODEL) || "gpt-5.5",

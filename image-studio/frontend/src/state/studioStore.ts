@@ -134,7 +134,7 @@ import {
   pickActiveProfile,
   resolveFHLPoolPerAPIConcurrencyLimit,
 } from "../lib/profiles";
-import { effectiveProviderMode, isOfficialFHLProfile, ProviderPolicy } from "../lib/providerPolicy";
+import { effectiveProviderMode, isOfficialFHLProfile, migrateLegacyFHLBaseURL, ProviderPolicy } from "../lib/providerPolicy";
 import { resolvePromptTextSelection } from "../lib/promptTextProfiles";
 import {
   deleteFHLTextAPIKey,
@@ -6344,7 +6344,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     // 1) Keep profile ids in gptcodex.profiles.
     // 2) Move legacy shared responses/images config into profiles and keyring.
     //    Existing localStorage values remain as fallback only.
-    let profiles = loadStoredProfiles();
+    const migratedFHLProfileIDs = new Set<string>();
+    let profiles = loadStoredProfiles((profileId) => migratedFHLProfileIDs.add(profileId));
     const fhlTransportMode = loadStoredFHLTransportMode();
     let activeProfileId = loadStoredActiveProfileId();
     if (profiles.length === 0 && ENABLE_LEGACY_PROFILE_MIGRATION) {
@@ -6431,7 +6432,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
 
     // Load backend-provided FHL defaults and reconcile them into profiles.
     const localFHLConfig = await loadLocalFHLConfig();
-    const localFHLBaseURL = cleanBaseURL(localFHLConfig?.baseURL || FHL_BASE_URL);
+    const configuredLocalFHLBaseURL = cleanBaseURL(localFHLConfig?.baseURL || FHL_BASE_URL);
+    const localFHLBaseURL = migrateLegacyFHLBaseURL(configuredLocalFHLBaseURL);
     const localFHLAPIMode: APIMode = localFHLConfig?.apiMode || "images";
     const localFHLRequestPolicy: RequestPolicy = localFHLConfig?.requestPolicy || "openai";
     const localFHLTextModelID = (localFHLConfig?.textModelID || FHL_TEXT_MODEL_ID).trim();
@@ -6444,6 +6446,10 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         && profile.imageModelID === ProviderPolicy.fhl.imageModelID
       )
     ))?.id;
+
+    if (localFHLBaseURL !== configuredLocalFHLBaseURL && fhlProfileId) {
+      migratedFHLProfileIDs.add(fhlProfileId);
+    }
 
     if (
       !fhlProfileId
@@ -6874,6 +6880,9 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       upstreamModalOpen: false,
       upstreamReturnTarget: shouldAutoOpenSettings ? "settings" : "app",
     });
+    if (restoredActiveProfile && migratedFHLProfileIDs.has(restoredActiveProfile.id)) {
+      syncCLIConfigQuietly(cliConfigFromState(get(), { apiKey: restoredActiveKey }));
+    }
     if (isBackgroundTaskProxyMode()) {
       syncBrowserJobSubscriptions(jobGroupsByWorkspace);
     }

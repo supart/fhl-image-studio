@@ -24,7 +24,7 @@ vi.mock("../src/platform/context", () => ({
 }));
 
 vi.mock("../src/lib/fhlTextAPI", () => ({
-  FHL_TEXT_API_BASE_URL: "https://www.fhl.mom",
+  FHL_TEXT_API_BASE_URL: "https://www.007.team",
   FHL_TEXT_API_DEFAULT_MODEL_ID: "gpt-5.6-sol",
   FHL_TEXT_API_LEGACY_MODEL_ID: "gpt-5.5",
   FHL_TEXT_API_MODEL_ID: "gpt-5.5",

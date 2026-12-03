@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const FHL_BASE_URL = "https://www.fhl.mom";
+const FHL_BASE_URL = "https://www.007.team";
 
 const mocks = vi.hoisted(() => ({
   getStoredAPIKey: vi.fn(),

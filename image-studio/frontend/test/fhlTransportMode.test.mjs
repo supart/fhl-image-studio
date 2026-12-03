@@ -36,6 +36,7 @@ test("global transport only classifies official Images or Responses profiles", a
   const policy = await import(new URL("../src/lib/providerPolicy.ts", import.meta.url));
 
   for (const apiMode of ["images", "responses"]) {
+    assert.equal(policy.isOfficialFHLProfile({ apiMode, baseURL: "https://www.007.team/" }), true);
     assert.equal(policy.isOfficialFHLProfile({ apiMode, baseURL: "https://www.fhl.mom/" }), true);
   }
   assert.equal(policy.isOfficialFHLProfile({ apiMode: "apimart", baseURL: "https://www.fhl.mom" }), false);
@@ -48,6 +49,27 @@ test("global transport only classifies official Images or Responses profiles", a
     policy.effectiveProviderMode({ apiMode: "apimart", baseURL: "https://api.apimart.ai" }, "apimart", "responses"),
     "apimart",
   );
+});
+
+test("legacy FHL base URLs migrate only when they are the exact host", async () => {
+  const policy = await import(new URL("../src/lib/providerPolicy.ts", import.meta.url));
+
+  for (const value of [
+    "https://www.fhl.mom",
+    "https://www.fhl.mom/",
+    "https://www.fhl.mom/v1",
+    "https://www.fhl.mom/v1/",
+    "HTTPS://WWW.FHL.MOM/V1/",
+  ]) {
+    assert.equal(policy.migrateLegacyFHLBaseURL(value), "https://www.007.team");
+  }
+  for (const value of [
+    "https://www.fhl.mom/custom",
+    "https://www.fhl.mom.evil",
+    "https://custom.example",
+  ]) {
+    assert.equal(policy.migrateLegacyFHLBaseURL(value), value);
+  }
 });
 
 test("official FHL profiles use the global transport at runtime without rewriting their slot metadata", async (t) => {

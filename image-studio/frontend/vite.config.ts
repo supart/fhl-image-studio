@@ -841,7 +841,7 @@ function localConfigPlugin(): Plugin {
               : "";
             const rendered = renderCLIEnv({
               apiKey: nextKey,
-              baseURL: cleanEnvValue(body?.baseURL, nextAPIMode === "runninghub" ? "http://127.0.0.1:8117" : "https://www.fhl.mom"),
+              baseURL: cleanEnvValue(body?.baseURL, nextAPIMode === "runninghub" ? "http://127.0.0.1:8117" : "https://www.007.team"),
               apiMode: nextAPIMode,
               requestPolicy: oneOf(body?.requestPolicy, ["openai", "compat"], "openai"),
               imagesNewAPICompat: nextAPIMode === "images" && body?.imagesNewAPICompat === true,
@@ -1064,7 +1064,7 @@ export default defineConfig({
   server: {
     proxy: {
       [fhlProxyPrefix]: {
-        target: "https://www.fhl.mom",
+        target: "https://www.007.team",
         changeOrigin: true,
         secure: true,
         rewrite: (requestPath) => requestPath.replace(new RegExp(`^${fhlProxyPrefix}`), ""),

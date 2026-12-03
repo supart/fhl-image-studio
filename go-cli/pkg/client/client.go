@@ -182,7 +182,7 @@ func RequestAndExtractWithRetriesAndPartial(
 	return result, rawPath, err
 }
 
-const fhlBaseURLForImageRouting = "https://www.fhl.mom"
+const fhlBaseURLForImageRouting = "https://www.007.team"
 
 var safeFHLImagesExactSizes = map[string]struct{}{
 	"1024x1024": {},

@@ -6,6 +6,12 @@
 - Preserve the complete Windows V2.0.5 compatibility contract. Verification results are recorded in docs/changes/2026-12-03-windows-v2.0.6-development-baseline.md.
 # CHANGELOG
 
+## Windows V2.0.6 FHL 地址更新 - 2026-12-03
+
+- 活动 Windows FHL API 默认地址、路由判断、开发代理和 CLI 示例切换到 `https://www.007.team`。
+- 首次加载时仅迁移精确匹配旧 FHL 地址的已保存 Profile（兼容 `/v1` 和尾部斜杠），保留 API Key 存储、模型和其他参数；自定义地址不变，并同步活动 Profile 的应用管理 CLI 配置。
+- 顶栏推广注册链接同步切换域名，邀请码继续使用 `LPUH6EEHGK3R`。未调用真实 API，未制作发布包。
+
 ## Windows V2.0.5 GPT Image 2.x 目录扩展 - 2026-11-10
 
 - 生图模型目录扩展为 provider 返回的精确 GPT Image 2 系列；合法的 `gpt-image-2.x` 及后缀变体会保留完整 ID。

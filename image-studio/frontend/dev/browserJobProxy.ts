@@ -68,7 +68,7 @@ const BROWSER_JOB_SSE_HEARTBEAT_MS = 15 * 1000;
 const BROWSER_JOB_PERSIST_RETRY_DELAYS_MS = [80, 160, 320, 640, 1000] as const;
 const APIMART_OFFICIAL_BASE_URL = "https://api.apimart.ai";
 const APIMART_LEGACY_BASE_URL = "https://api.apib.ai";
-const FHL_OFFICIAL_BASE_URL = "https://www.fhl.mom";
+const FHL_OFFICIAL_BASE_URL = "https://www.007.team";
 // Keep browser edit uploads aligned with the desktop Wails path. The FHL
 // relay rejects some camera JPEGs well below its pixel limit when their file
 // is large or carries camera metadata, so the proxy must normalize those

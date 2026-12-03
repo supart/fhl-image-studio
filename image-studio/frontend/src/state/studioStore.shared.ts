@@ -34,6 +34,7 @@ import {
   normalizeFHLPoolPerAPIConcurrencyLimit,
   tryParseProfile,
 } from "../lib/profiles";
+import { migrateLegacyFHLProfile } from "../lib/providerPolicy.ts";
 import type { UpstreamProfile } from "../types/domain";
 import { storageKey } from "../lib/storageNamespace.ts";
 import { getImageDimensionsFromBase64 } from "../lib/images";
@@ -150,13 +151,24 @@ export function persistActiveProfileId(id: string) {
   } catch {}
 }
 
-export function loadStoredProfiles(): UpstreamProfile[] {
+export function loadStoredProfiles(onLegacyFHLURLMigration?: (profileId: string) => void): UpstreamProfile[] {
   try {
     const raw = localStorage.getItem(PROFILES_LS_KEY);
     if (!raw) return [];
     const arr = JSON.parse(raw);
     if (!Array.isArray(arr)) return [];
-    return arr.map((x) => tryParseProfile(x)).filter((p): p is UpstreamProfile => p !== null);
+    let migratedLegacyFHLURL = false;
+    const profiles = arr.map(tryParseProfile)
+      .filter((profile): profile is UpstreamProfile => profile !== null)
+      .map((profile) => {
+        const migrated = migrateLegacyFHLProfile(profile);
+        if (migrated === profile) return profile;
+        migratedLegacyFHLURL = true;
+        onLegacyFHLURLMigration?.(profile.id);
+        return migrated;
+      });
+    if (migratedLegacyFHLURL) persistProfiles(profiles);
+    return profiles;
   } catch {
     return [];
   }
