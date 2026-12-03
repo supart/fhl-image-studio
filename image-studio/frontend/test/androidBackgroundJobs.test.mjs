@@ -85,7 +85,7 @@ test("Android GitHub workflow only creates manually reviewed artifacts", () => {
   assert.match(androidReleaseWorkflow, /workflow_dispatch:/);
   assert.match(androidReleaseWorkflow, /permissions:\s*\n\s*contents: read/);
   assert.match(androidReleaseWorkflow, /IMAGE_STUDIO_GIT_COMMIT: \$\{\{ github\.sha \}\}/);
-  assert.match(androidReleaseWorkflow, /IMAGE_STUDIO_BUILD_ID: android-v2\.0\.5-release/);
+  assert.match(androidReleaseWorkflow, /IMAGE_STUDIO_BUILD_ID: android-v2\.0\.6-release/);
   assert.match(androidReleaseWorkflow, /Upload review artifacts/);
   assert.doesNotMatch(androidReleaseWorkflow, /\bpush:/);
   assert.doesNotMatch(androidReleaseWorkflow, /action-gh-release|Publish GitHub Release|contents: write/);
@@ -349,7 +349,7 @@ test("Android Single and Sequential verifier freezes either official FHL Images 
   assert.ok(phoneDebugVerifier.includes('[ValidateSet("images", "responses")]'));
   assert.ok(phoneDebugVerifier.includes('[string]$ExpectedFHLTransportMode = "images"'));
   assert.ok(phoneDebugVerifier.includes('profile.apiMode==="images"||profile.apiMode==="responses"'));
-  assert.ok(phoneDebugVerifier.includes('url.hostname.toLowerCase()==="www.fhl.mom"'));
+  assert.ok(phoneDebugVerifier.includes('url.hostname.toLowerCase()==="www.007.team"'));
   assert.ok(phoneDebugVerifier.includes('transportMode:responsesPressed&&!imagesPressed?"responses"'));
   assert.ok(phoneDebugVerifier.includes('function Assert-ExpectedFHLTransportMode'));
   assert.ok(phoneDebugVerifier.includes('expected the explicit Responses preference to be persisted before any paid click'));
@@ -1189,7 +1189,7 @@ test("Android API 28 compatibility workflow is a zero-submit canvas and history 
 
 test("Android offline verifier accepts target TCP reachability without weakening the offline gate", () => {
   assert.match(phoneDebugVerifier, /function Test-UpstreamTcpReachability/);
-  assert.match(phoneDebugVerifier, /"echo -n \| toybox nc -w 10 -q 1 www\.fhl\.mom 443"/);
+  assert.match(phoneDebugVerifier, /"echo -n \| toybox nc -w 10 -q 1 www\.007\.team 443"/);
   assert.doesNotMatch(phoneDebugVerifier, /"nc", "-z"/);
   assert.match(phoneDebugVerifier, /\[bool\]\$state\.validated -or \$targetReachable/);
   assert.match(phoneDebugVerifier, /-not \[bool\]\$state\.validated/);

@@ -4,6 +4,7 @@ import type { HistoryItem } from "../../types/domain";
 type Tool = "pan" | "mask" | "annotate";
 
 type UseCanvasShortcutsArgs = {
+  enabled?: boolean;
   brushSize: number;
   cancel: () => void;
   compareB: HistoryItem | null;
@@ -26,6 +27,7 @@ type UseCanvasShortcutsArgs = {
 };
 
 export function useCanvasShortcuts({
+  enabled = true,
   brushSize,
   cancel,
   compareB,
@@ -47,6 +49,7 @@ export function useCanvasShortcuts({
   undo,
 }: UseCanvasShortcutsArgs) {
   useEffect(() => {
+    if (!enabled) return;
     const isTypingInField = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       return !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
@@ -122,6 +125,7 @@ export function useCanvasShortcuts({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
+    enabled,
     brushSize,
     cancel,
     compareB,

@@ -83,6 +83,7 @@ import {
   isRunningHubBaseURL,
   keyringUserFor,
   makeFHLResponsesProfile,
+  migrateStoredFHLProfiles,
   normalizeFHLImagesPoolSlot,
   pickActiveProfile,
   upstreamConfigShortLabel,
@@ -2411,13 +2412,14 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       if (v === "png" || v === "jpeg" || v === "webp") outputFormat = v;
     } catch {}
     const runtimePlatform = readRuntimePlatformState();
-    let profiles = loadStoredProfiles();
+    const storedProfiles = loadStoredProfiles();
+    let profiles = runtimePlatform.isAndroid ? migrateStoredFHLProfiles(storedProfiles) : storedProfiles;
     const fhlTransportMode = loadStoredFHLTransportMode();
     let activeProfileId = loadStoredActiveProfileId();
     // Android production never reads the local preview endpoint. Profiles and
     // workspace metadata are committed before any credential or native call.
     const shouldKeepAndroidProfilesEmpty = runtimePlatform.isAndroid;
-    let profilesChangedForFHL = false;
+    let profilesChangedForFHL = profiles !== storedProfiles;
 
     let fhlProfileId = profiles.find((profile) => profile.id === FHL_PROFILE_ID)?.id;
     if (!fhlProfileId && profiles.length === 0 && !shouldKeepAndroidProfilesEmpty) {

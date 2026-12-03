@@ -16,6 +16,17 @@ import java.util.concurrent.ConcurrentHashMap
 
 class AndroidJobManagerPureContractTest {
     @Test
+    fun `frozen old FHL destinations stop before opening a connection`() {
+        for (path in listOf("responses", "images/generations", "images/edits", "models")) {
+            val old = "https://WWW.FHL.MOM:443/v1/$path"
+            assertTrue(runCatching { checkedUpstreamURL(old) }.exceptionOrNull() is IllegalArgumentException)
+            assertEquals("www.007.team", checkedUpstreamURL("https://www.007.team/v1/$path").host)
+        }
+        assertNull(normalizedOfficialFHLBaseURL("https://www.fhl.mom"))
+        assertEquals("https://www.007.team", normalizedOfficialFHLBaseURL("https://www.007.team:443/v1/"))
+    }
+
+    @Test
     fun `legacy jpeg preview for png is rebuilt from the saved image`() {
         assertEquals(
             "/images/result.png",
@@ -88,12 +99,12 @@ class AndroidJobManagerPureContractTest {
     fun `official FHL image submissions require an exact validated catalog binding`() {
         val standard = validateAndroidImageSubmissionMetadata(
             apiMode = "images",
-            baseURL = "https://www.fhl.mom/v1",
+            baseURL = "https://www.007.team/v1",
             imageBackgroundMode = "standard",
             outputFormat = "jpeg",
             imageModelID = "gpt-image-2",
             imageModelValidatedAt = 1234L,
-            imageModelCatalogBaseUrl = "https://www.fhl.mom:443/v1",
+            imageModelCatalogBaseUrl = "https://www.007.team:443/v1",
             imageModelCatalogProvider = "fhl-secondary",
             provider = "FHL-SECONDARY",
             imageModelAvailable = true,
@@ -103,18 +114,18 @@ class AndroidJobManagerPureContractTest {
             imageModelCatalogValidationId = "receipt-standard",
         )
         assertEquals("gpt-image-2", standard.imageModelID)
-        assertEquals("https://www.fhl.mom", standard.imageModelCatalogBaseUrl)
+        assertEquals("https://www.007.team", standard.imageModelCatalogBaseUrl)
         assertEquals("fhl-secondary", standard.provider)
         assertEquals("jpeg", standard.outputFormat)
 
         val transparent = validateAndroidImageSubmissionMetadata(
             apiMode = "responses",
-            baseURL = "https://www.fhl.mom",
+            baseURL = "https://www.007.team",
             imageBackgroundMode = "transparent",
             outputFormat = "PNG",
             imageModelID = "gpt-image-2.5-sunburst",
             imageModelValidatedAt = 5678L,
-            imageModelCatalogBaseUrl = "https://www.fhl.mom/v1",
+            imageModelCatalogBaseUrl = "https://www.007.team/v1",
             imageModelCatalogProvider = "fhl",
             provider = "fhl",
             imageModelAvailable = true,
@@ -144,14 +155,14 @@ class AndroidJobManagerPureContractTest {
             profileId: String = "slot-1",
             slotNumber: Int = 1,
             modelID: String = "gpt-image-2.6",
-            baseURL: String = "https://www.fhl.mom",
+            baseURL: String = "https://www.007.team",
             provider: String = "fhl",
             fetchedAt: Long = 7000L,
             capabilities: NativeImageModelCapabilities = proven,
         ) = nativeImageModelProofMismatch(
             proofTargets = mapOf("slot-1" to 1),
             proofModelID = "gpt-image-2.6",
-            proofBaseURL = "https://www.fhl.mom",
+            proofBaseURL = "https://www.007.team",
             proofProvider = "fhl",
             proofFetchedAt = 7000L,
             proofCapabilities = proven,
@@ -200,12 +211,12 @@ class AndroidJobManagerPureContractTest {
     fun `native submission rejects unsupported transparent routes models and stale catalogs`() {
         fun validate(
             apiMode: String = "images",
-            baseURL: String = "https://www.fhl.mom",
+            baseURL: String = "https://www.007.team",
             background: String = "transparent",
             format: String = "png",
             model: String = "gpt-image-2.5-flare",
             validatedAt: Long = 1234L,
-            catalogBaseURL: String = "https://www.fhl.mom",
+            catalogBaseURL: String = "https://www.007.team",
             catalogProvider: String = "fhl",
             provider: String = "fhl",
             available: Boolean = true,
@@ -248,15 +259,15 @@ class AndroidJobManagerPureContractTest {
 
     @Test
     fun `catalog and job metadata reject credentials controls and unsafe URLs`() {
-        assertEquals("https://www.fhl.mom", normalizedSafeImageCatalogBaseURL(" https://www.fhl.mom:443/v1/ "))
+        assertEquals("https://www.007.team", normalizedSafeImageCatalogBaseURL(" https://www.007.team:443/v1/ "))
         assertEquals("http://127.0.0.1:8080", normalizedSafeImageCatalogBaseURL("http://127.0.0.1:8080/v1"))
         assertEquals("fhl-secondary", safeImageProviderIdentifier(" FHL-SECONDARY "))
         assertEquals("run-123", safeJobMetadataIdentifier(" run-123 ", "requestRunId"))
 
-        assertIllegalArgument { normalizedSafeImageCatalogBaseURL("https://user:secret@www.fhl.mom/v1") }
-        assertIllegalArgument { normalizedSafeImageCatalogBaseURL("https://www.fhl.mom/v1?token=secret") }
-        assertIllegalArgument { normalizedSafeImageCatalogBaseURL("https://www.fhl.mom/v1#private") }
-        assertIllegalArgument { normalizedSafeImageCatalogBaseURL("http://www.fhl.mom/v1") }
+        assertIllegalArgument { normalizedSafeImageCatalogBaseURL("https://user:secret@www.007.team/v1") }
+        assertIllegalArgument { normalizedSafeImageCatalogBaseURL("https://www.007.team/v1?token=secret") }
+        assertIllegalArgument { normalizedSafeImageCatalogBaseURL("https://www.007.team/v1#private") }
+        assertIllegalArgument { normalizedSafeImageCatalogBaseURL("http://www.007.team/v1") }
         assertIllegalArgument { safeImageProviderIdentifier("Bearer abcdefghijklmnop") }
         assertIllegalArgument { safeJobMetadataIdentifier("run\u0000spoof", "requestRunId") }
         assertIllegalArgument { safeJobMetadataIdentifier("x".repeat(129), "requestRunId") }
@@ -296,11 +307,11 @@ class AndroidJobManagerPureContractTest {
 
     @Test
     fun `pool slot owns the immutable public api label`() {
-        assertEquals("FHL1", invoke<String>("apiLabelForAssignment", "images", "https://www.fhl.mom", "spoofed", 1))
-        assertEquals("FHL10", invoke<String>("apiLabelForAssignment", " images ", "https://www.fhl.mom/v1", "FHL", 10))
-        assertEquals("FHL7", invoke<String>("apiLabelForAssignment", "responses", "https://www.fhl.mom/v1/", "ignored", 7))
-        assertEquals("APIMart", invoke<String>("apiLabelForAssignment", "apimart", "https://www.fhl.mom", " APIMart ", 0))
-        assertEquals("FHL", invoke<String>("apiLabelForAssignment", "images", "https://www.fhl.mom", "", 11))
+        assertEquals("FHL1", invoke<String>("apiLabelForAssignment", "images", "https://www.007.team", "spoofed", 1))
+        assertEquals("FHL10", invoke<String>("apiLabelForAssignment", " images ", "https://www.007.team/v1", "FHL", 10))
+        assertEquals("FHL7", invoke<String>("apiLabelForAssignment", "responses", "https://www.007.team/v1/", "ignored", 7))
+        assertEquals("APIMart", invoke<String>("apiLabelForAssignment", "apimart", "https://www.007.team", " APIMart ", 0))
+        assertEquals("FHL", invoke<String>("apiLabelForAssignment", "images", "https://www.007.team", "", 11))
         assertEquals("FHL", invoke<String>("apiLabelForAssignment", "responses", "https://example.test", "FHL7", 7))
         assertEquals("FHL", invoke<String>("apiLabelForAssignment", "responses", "https://example.test", "FHL7 \u00b7 Responses API", 7))
         assertEquals("FHL", invoke<String>("apiLabelForAssignment", "responses", "https://example.test", "FHL7-Images", 7))
@@ -316,54 +327,55 @@ class AndroidJobManagerPureContractTest {
 
     @Test
     fun `pool slots accept only official FHL Images or Responses roots`() {
-        assertEquals(1, invoke<Int?>("acceptedFHLPoolSlot", " images ", "https://www.fhl.mom", 1))
-        assertEquals(10, invoke<Int?>("acceptedFHLPoolSlot", "responses", "https://www.fhl.mom/v1/", 10))
-        assertEquals(4, invoke<Int?>("acceptedFHLPoolSlot", "responses", "https://www.fhl.mom:443/v1", 4))
+        assertEquals(1, invoke<Int?>("acceptedFHLPoolSlot", " images ", "https://www.007.team", 1))
+        assertEquals(10, invoke<Int?>("acceptedFHLPoolSlot", "responses", "https://www.007.team/v1/", 10))
+        assertEquals(4, invoke<Int?>("acceptedFHLPoolSlot", "responses", "https://www.007.team:443/v1", 4))
 
         for (invalidBaseURL in listOf(
-            "http://www.fhl.mom",
-            "https://fhl.mom",
-            "https://www.fhl.mom.evil.test",
-            "https://www.fhl.mom/v1/images",
-            "https://www.fhl.mom/v%31",
-            "https://www.fhl.mom?redirect=https://evil.test",
-            "https://www.fhl.mom/#fragment",
-            "https://user@www.fhl.mom",
-            "https://www.fhl.mom:444/v1",
+            "http://www.007.team",
+            "https://www.fhl.mom",
+            "https://007.team",
+            "https://www.007.team.evil.test",
+            "https://www.007.team/v1/images",
+            "https://www.007.team/v%31",
+            "https://www.007.team?redirect=https://evil.test",
+            "https://www.007.team/#fragment",
+            "https://user@www.007.team",
+            "https://www.007.team:444/v1",
         )) {
             assertNull(invoke<Int?>("acceptedFHLPoolSlot", "images", invalidBaseURL, 1))
         }
-        assertNull(invoke<Int?>("acceptedFHLPoolSlot", "apimart", "https://www.fhl.mom", 10))
-        assertNull(invoke<Int?>("acceptedFHLPoolSlot", "unsupported-provider", "https://www.fhl.mom", 10))
-        assertNull(invoke<Int?>("acceptedFHLPoolSlot", "images", "https://www.fhl.mom", 0))
-        assertNull(invoke<Int?>("acceptedFHLPoolSlot", "responses", "https://www.fhl.mom", 11))
+        assertNull(invoke<Int?>("acceptedFHLPoolSlot", "apimart", "https://www.007.team", 10))
+        assertNull(invoke<Int?>("acceptedFHLPoolSlot", "unsupported-provider", "https://www.007.team", 10))
+        assertNull(invoke<Int?>("acceptedFHLPoolSlot", "images", "https://www.007.team", 0))
+        assertNull(invoke<Int?>("acceptedFHLPoolSlot", "responses", "https://www.007.team", 11))
     }
 
     @Test
     fun `new official FHL submissions cannot escape the shared pool`() {
-        assertEquals(1, invoke<Int?>("validatedNewSubmissionFHLPoolSlot", "images", "https://www.fhl.mom", 1))
-        assertEquals(10, invoke<Int?>("validatedNewSubmissionFHLPoolSlot", "responses", "https://www.fhl.mom/v1", 10))
+        assertEquals(1, invoke<Int?>("validatedNewSubmissionFHLPoolSlot", "images", "https://www.007.team", 1))
+        assertEquals(10, invoke<Int?>("validatedNewSubmissionFHLPoolSlot", "responses", "https://www.007.team/v1", 10))
         assertInvocationThrows<IllegalArgumentException>(
             "validatedNewSubmissionFHLPoolSlot",
             "images",
-            "https://www.fhl.mom",
+            "https://www.007.team",
             0,
         )
         assertInvocationThrows<IllegalArgumentException>(
             "validatedNewSubmissionFHLPoolSlot",
             "responses",
-            "https://www.fhl.mom/v1",
+            "https://www.007.team/v1",
             11,
         )
         assertNull(invoke<Int?>("validatedNewSubmissionFHLPoolSlot", "responses", "https://example.test/v1", 0))
-        assertNull(invoke<Int?>("validatedNewSubmissionFHLPoolSlot", "apimart", "https://www.fhl.mom", 0))
+        assertNull(invoke<Int?>("validatedNewSubmissionFHLPoolSlot", "apimart", "https://www.007.team", 0))
     }
 
     @Test
     fun `versioned OpenAI compatible roots append exactly one v1 segment`() {
-        assertEquals("https://www.fhl.mom", invoke<String>("normalizeBaseURL", " https://www.fhl.mom/v1/ "))
+        assertEquals("https://www.007.team", invoke<String>("normalizeBaseURL", " https://www.007.team/v1/ "))
         assertEquals("https://example.test/openai", invoke<String>("normalizeBaseURL", "https://example.test/openai/v1"))
-        assertEquals("https://www.fhl.mom", invoke<String>("normalizeBaseURL", "https://www.fhl.mom/"))
+        assertEquals("https://www.007.team", invoke<String>("normalizeBaseURL", "https://www.007.team/"))
         assertEquals("https://v1", invoke<String>("normalizeBaseURL", "https://v1"))
     }
 
@@ -372,23 +384,23 @@ class AndroidJobManagerPureContractTest {
         val source = JSONObject()
             .put("apiMode", " Images ")
             .put("apiKey", "secret-value")
-            .put("baseURL", "https://www.fhl.mom/v1")
+            .put("baseURL", "https://www.007.team/v1")
             .put("imageBackgroundMode", " TRANSPARENT ")
             .put("imageModelID", "gpt-image-2.5-flare")
             .put("provider", "fhl")
             .put("imageModelValidatedAt", 1234L)
-            .put("imageModelCatalogBaseUrl", "https://www.fhl.mom")
+            .put("imageModelCatalogBaseUrl", "https://www.007.team")
             .put("imageModelCatalogProvider", "fhl")
         val stored = invoke<JSONObject>("payloadForPersistence", source, "group-1")
 
         assertEquals("images", stored.optString("apiMode"))
         assertEquals("group-1", stored.optString("groupId"))
-        assertEquals("https://www.fhl.mom/v1", stored.optString("baseURL"))
+        assertEquals("https://www.007.team/v1", stored.optString("baseURL"))
         assertEquals("transparent", stored.optString("imageBackgroundMode"))
         assertEquals("gpt-image-2.5-flare", stored.optString("imageModelID"))
         assertEquals("fhl", stored.optString("provider"))
         assertEquals(1234L, stored.optLong("imageModelValidatedAt"))
-        assertEquals("https://www.fhl.mom", stored.optString("imageModelCatalogBaseUrl"))
+        assertEquals("https://www.007.team", stored.optString("imageModelCatalogBaseUrl"))
         assertEquals("fhl", stored.optString("imageModelCatalogProvider"))
         assertFalse(stored.has("apiKey"))
         assertEquals(" Images ", source.optString("apiMode"))
@@ -493,7 +505,7 @@ class AndroidJobManagerPureContractTest {
             for (slot in 1..10) {
                 assertEquals(
                     slot,
-                    invoke<Int?>("acceptedFHLPoolSlot", "responses", "https://www.fhl.mom/v1", slot),
+                    invoke<Int?>("acceptedFHLPoolSlot", "responses", "https://www.007.team/v1", slot),
                 )
                 queued += AndroidJobSchedulingPolicy.Candidate(
                     jobId = "responses-$round-$slot",
@@ -522,7 +534,7 @@ class AndroidJobManagerPureContractTest {
 
     @Test
     fun `six FHL Responses tasks in one slot run four and queue two`() {
-        val acceptedSlot = invoke<Int?>("acceptedFHLPoolSlot", "responses", "https://www.fhl.mom/v1", 3)
+        val acceptedSlot = invoke<Int?>("acceptedFHLPoolSlot", "responses", "https://www.007.team/v1", 3)
         assertEquals(3, acceptedSlot)
         val queued = MutableList(6) { index ->
             AndroidJobSchedulingPolicy.Candidate(
@@ -553,7 +565,7 @@ class AndroidJobManagerPureContractTest {
         var sequence = 1L
         repeat(6) { round ->
             for (slot in 1..10) {
-                val acceptedSlot = invoke<Int?>("acceptedFHLPoolSlot", "responses", "https://www.fhl.mom", slot)
+                val acceptedSlot = invoke<Int?>("acceptedFHLPoolSlot", "responses", "https://www.007.team", slot)
                 assertEquals(slot, acceptedSlot)
                 queued += AndroidJobSchedulingPolicy.Candidate(
                     jobId = "responses-$round-$slot",
@@ -589,14 +601,14 @@ class AndroidJobManagerPureContractTest {
             repeat(2) { index ->
                 assertEquals(
                     slot,
-                    invoke<Int?>("acceptedFHLPoolSlot", "images", "https://www.fhl.mom", slot),
+                    invoke<Int?>("acceptedFHLPoolSlot", "images", "https://www.007.team", slot),
                 )
                 active += AndroidJobSchedulingPolicy.Reservation("images-$slot-$index", slot, "pool-$slot", 1)
             }
             repeat(2) { index ->
                 assertEquals(
                     slot,
-                    invoke<Int?>("acceptedFHLPoolSlot", "responses", "https://www.fhl.mom/v1", slot),
+                    invoke<Int?>("acceptedFHLPoolSlot", "responses", "https://www.007.team/v1", slot),
                 )
                 active += AndroidJobSchedulingPolicy.Reservation("responses-$slot-$index", slot, "pool-$slot", 1)
             }
@@ -627,7 +639,7 @@ class AndroidJobManagerPureContractTest {
             AndroidJobSchedulingPolicy.Reservation("responses-2", slot, "pool-$slot", 1),
         )
         for (apiMode in listOf("images", "responses")) {
-            val acceptedSlot = invoke<Int?>("acceptedFHLPoolSlot", apiMode, "https://www.fhl.mom/v1", slot)
+            val acceptedSlot = invoke<Int?>("acceptedFHLPoolSlot", apiMode, "https://www.007.team/v1", slot)
             val candidate = AndroidJobSchedulingPolicy.Candidate(
                 jobId = "next-$apiMode",
                 queueSequence = 5,
@@ -823,11 +835,14 @@ class AndroidJobManagerPureContractTest {
 
     @Test
     fun `paid posts never auto follow redirects while query gets may`() {
-        assertTrue(!invoke<Boolean>("shouldFollowRedirect", "POST"))
-        assertTrue(invoke<Boolean>("shouldFollowRedirect", "GET"))
-        assertTrue(!shouldFollowBridgeRedirect("POST"))
-        assertTrue(shouldFollowBridgeRedirect("GET"))
-        assertTrue(shouldFollowBridgeRedirect("HEAD"))
+        assertTrue(!invoke<Boolean>("shouldFollowRedirect", "POST", "https://example.test"))
+        assertTrue(invoke<Boolean>("shouldFollowRedirect", "GET", "https://example.test"))
+        assertTrue(!invoke<Boolean>("shouldFollowRedirect", "GET", "https://www.007.team/v1/models"))
+        assertTrue(!invoke<Boolean>("shouldFollowRedirect", "GET", "https://WWW.007.TEAM.:443/v1/models"))
+        assertTrue(!shouldFollowBridgeRedirect("POST", "https://example.test"))
+        assertTrue(shouldFollowBridgeRedirect("GET", "https://example.test"))
+        assertTrue(!shouldFollowBridgeRedirect("HEAD", "https://www.007.team/v1/models"))
+        assertTrue(!shouldFollowBridgeRedirect("HEAD", "https://WWW.007.TEAM.:443/v1/models"))
     }
 
     @Test

@@ -1,7 +1,7 @@
 import { AlertCircle, Check, CheckCircle2, ClipboardPaste, Eye, EyeOff, Minus, Plug, Plus, RefreshCw, Save } from "lucide-react";
 import type { ReactNode } from "react";
 import { isAPIMartAsyncProfile } from "../../../lib/apimartAPI";
-import { FHL_IMAGES_POOL_SLOT_CONCURRENCY_LIMIT, isOfficialFHLPoolProfile, normalizeFHLImagesPoolSlot } from "../../../lib/profiles";
+import { FHL_IMAGES_POOL_SLOT_CONCURRENCY_LIMIT, isOfficialFHLPoolProfile, isOfficialFHLTextProfile, normalizeFHLImagesPoolSlot } from "../../../lib/profiles";
 import { fhlTransportLabel, isOfficialFHLProfile } from "../../../lib/providerPolicy";
 import { useStudioStore } from "../../../state/studioStore";
 import type { UpstreamProfile } from "../../../types/domain";
@@ -67,9 +67,7 @@ export function AndroidUpstreamProfileForm({
   const fhlImagesPoolSlot = officialFHLProfile
     ? normalizeFHLImagesPoolSlot(draft.fhlImagesPoolSlot)
     : undefined;
-  const fixedFHLTextProfile = officialFHLProfile
-    && draft.apiMode === "responses"
-    && fhlImagesPoolSlot === undefined;
+  const fixedFHLTextProfile = isOfficialFHLTextProfile(draft);
   const officialFHLImagesProfile = isOfficialFHLPoolProfile(draft);
   const displayAPIMode = fixedFHLTextProfile
     ? "responses"
@@ -279,7 +277,7 @@ export function AndroidUpstreamProfileForm({
             </span>
           </div>
         </AndroidField>
-      ) : (
+      ) : !fixedFHLTextProfile ? (
         <AndroidField
           label="图像模型 ID"
           hint={runningHubPreset ? "RunningHub 这里填桥接模型键，建议 banana2 或 image_g2。" : undefined}
@@ -293,7 +291,7 @@ export function AndroidUpstreamProfileForm({
             spellCheck={false}
           />
         </AndroidField>
-      )}
+      ) : null}
 
       {fhlImagesPoolSlot !== undefined ? (
         <AndroidField label="并发容量" hint="FHL Images 池由原生调度器统一排队，不能在单个配置中修改。">

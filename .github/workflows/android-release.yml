@@ -6,17 +6,17 @@ on:
       version_name:
         description: Android version name
         required: true
-        default: V2.0.5
+        default: V2.0.6
         type: string
       version_code:
         description: Android version code
         required: true
-        default: "1050005"
+        default: "1050006"
         type: string
       release_date:
         description: Release artifact date (YYYYMMDD)
         required: true
-        default: "20261111"
+        default: "20261203"
         type: string
 
 permissions:
@@ -40,8 +40,8 @@ jobs:
           RELEASE_VERSION_NAME: ${{ inputs.version_name }}
           RELEASE_VERSION_CODE: ${{ inputs.version_code }}
         run: |
-          test "$RELEASE_VERSION_NAME" = "V2.0.5"
-          test "$RELEASE_VERSION_CODE" = "1050005"
+          test "$RELEASE_VERSION_NAME" = "V2.0.6"
+          test "$RELEASE_VERSION_CODE" = "1050006"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           [[ "$RELEASE_DATE" =~ ^[0-9]{8}$ ]]
           NORMALIZED_RELEASE_DATE=$(date --date="${RELEASE_DATE:0:4}-${RELEASE_DATE:4:2}-${RELEASE_DATE:6:2}" +%Y%m%d)
@@ -105,9 +105,9 @@ jobs:
       - name: Run frontend and Worker gates
         shell: bash
         env:
-          IMAGE_STUDIO_ANDROID_VERSION_NAME: V2.0.5
+          IMAGE_STUDIO_ANDROID_VERSION_NAME: V2.0.6
           IMAGE_STUDIO_GIT_COMMIT: ${{ github.sha }}
-          IMAGE_STUDIO_BUILD_ID: android-v2.0.5-release
+          IMAGE_STUDIO_BUILD_ID: android-v2.0.6-release
         run: |
           npm --prefix image-studio/frontend test
           ./image-studio/frontend/node_modules/.bin/tsc -p image-studio/frontend/tsconfig.json --noEmit --pretty false
@@ -123,10 +123,10 @@ jobs:
         shell: bash
         env:
           IMAGE_STUDIO_ANDROID_USE_PREBUILT_FRONTEND: "1"
-          IMAGE_STUDIO_ANDROID_VERSION_NAME: V2.0.5
-          IMAGE_STUDIO_ANDROID_VERSION_CODE: "1050005"
+          IMAGE_STUDIO_ANDROID_VERSION_NAME: V2.0.6
+          IMAGE_STUDIO_ANDROID_VERSION_CODE: "1050006"
           IMAGE_STUDIO_GIT_COMMIT: ${{ github.sha }}
-          IMAGE_STUDIO_BUILD_ID: android-v2.0.5-release
+          IMAGE_STUDIO_BUILD_ID: android-v2.0.6-release
           IMAGE_STUDIO_KEYSTORE_PATH: ${{ runner.temp }}/fhl-android-signing/release.jks
           IMAGE_STUDIO_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
           IMAGE_STUDIO_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
@@ -144,8 +144,8 @@ jobs:
           ACTUAL_CERT=$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/apksigner.txt" | head -n 1 | tr '[:upper:]' '[:lower:]')
           test "$ACTUAL_CERT" = "$EXPECTED_CERT"
           test "$("$APKANALYZER" manifest application-id "$APK")" = "top.fangtangyuan.fhlstudio.android"
-          test "$("$APKANALYZER" manifest version-name "$APK")" = "V2.0.5"
-          test "$("$APKANALYZER" manifest version-code "$APK")" = "1050005"
+          test "$("$APKANALYZER" manifest version-name "$APK")" = "V2.0.6"
+          test "$("$APKANALYZER" manifest version-code "$APK")" = "1050006"
           test "$("$APKANALYZER" manifest min-sdk "$APK")" = "28"
           test "$("$APKANALYZER" manifest target-sdk "$APK")" = "34"
           test "$("$APKANALYZER" manifest debuggable "$APK")" = "false"
@@ -154,19 +154,19 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          BASE="FHL-Image-Studio-Fangtangyuan-V2.0.5-Android-Release-${RELEASE_DATE}"
-          SOURCE="FHL-Image-Studio-Fangtangyuan-V2.0.5-Android-Source-${RELEASE_DATE}.zip"
+          BASE="FHL-Image-Studio-Fangtangyuan-V2.0.6-Android-Release-${RELEASE_DATE}"
+          SOURCE="FHL-Image-Studio-Fangtangyuan-V2.0.6-Android-Source-${RELEASE_DATE}.zip"
           cp android-shell/app/build/outputs/apk/release/app-release.apk "dist/$BASE.apk"
           (cd dist && zip -9 "$BASE.zip" "$BASE.apk")
-          git archive --format=zip --prefix=fhl-image-studio-v2.0.5/ -o "dist/$SOURCE" HEAD
+          git archive --format=zip --prefix=fhl-image-studio-v2.0.6/ -o "dist/$SOURCE" HEAD
           (cd dist && sha256sum "$BASE.apk" "$BASE.zip" > "$BASE.sha256.txt")
           (cd dist && sha256sum "$SOURCE" > "${SOURCE%.zip}.sha256.txt")
 
       - name: Scan final release artifacts
         shell: pwsh
         run: |
-          $artifactBase = "FHL-Image-Studio-Fangtangyuan-V2.0.5-Android-Release-$env:RELEASE_DATE"
-          $sourceArchive = "FHL-Image-Studio-Fangtangyuan-V2.0.5-Android-Source-$env:RELEASE_DATE.zip"
+          $artifactBase = "FHL-Image-Studio-Fangtangyuan-V2.0.6-Android-Release-$env:RELEASE_DATE"
+          $sourceArchive = "FHL-Image-Studio-Fangtangyuan-V2.0.6-Android-Source-$env:RELEASE_DATE.zip"
           ./scripts/check-android-release-safety.ps1 -Root "$PWD" `
             -ZipPath "dist/$artifactBase.zip" `
             -SourceZipPath "dist/$sourceArchive" `
@@ -177,7 +177,7 @@ jobs:
       - name: Upload review artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: fhl-image-studio-android-v2.0.5-review
+          name: fhl-image-studio-android-v2.0.6-review
           path: dist/*
           retention-days: 14
           if-no-files-found: error

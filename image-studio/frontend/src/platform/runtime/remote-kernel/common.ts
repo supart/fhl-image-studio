@@ -18,7 +18,7 @@ import {
 } from "../../../../../../shared/kernel/requestModel.js";
 import type { KernelImageSource, RemoteGeneratePayload } from "./types.ts";
 
-const FHL_BASE_URL = "https://www.fhl.mom";
+const FHL_BASE_URL = "https://www.007.team";
 const FHL_LOCAL_PROXY_PREFIX = "/__image-studio-fhl";
 const SINGLE_SOURCE_UPLOAD_COMPRESS_THRESHOLD = 2.5 * 1024 * 1024;
 const MULTI_SOURCE_UPLOAD_COMPRESS_THRESHOLD = 512 * 1024;

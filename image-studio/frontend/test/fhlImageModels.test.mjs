@@ -195,14 +195,14 @@ test("pool catalog intersection keeps only common models and ANDs capabilities",
   const first = models.normalizeImageModelCatalog([
     { id: "gpt-image-2" },
     { id: "gpt-image-2.5-flare", supportsGenerations: true, supportsEdits: true, supportsTransparency: true },
-  ], "https://www.fhl.mom/v1", "fhl", 1000);
+  ], "https://www.007.team/v1", "fhl", 1000);
   const second = models.normalizeImageModelCatalog([
     { id: "gpt-image-2.5-flare", supportsGenerations: true, supportsEdits: false, supportsTransparency: false },
     { id: "gpt-image-2.5-sunburst" },
-  ], "https://www.fhl.mom", "fhl", 2000);
+  ], "https://www.007.team", "fhl", 2000);
 
   const intersection = models.intersectFHLImageModelCatalogs([first, second], 3000);
-  assert.equal(intersection.baseUrl, "https://www.fhl.mom");
+  assert.equal(intersection.baseUrl, "https://www.007.team");
   assert.equal(intersection.provider, "fhl");
   assert.equal(intersection.fetchedAt, 3000);
   assert.deepEqual(intersection.models.map((model) => model.id), ["gpt-image-2.5-flare"]);
@@ -214,19 +214,19 @@ test("pool catalog intersection keeps only common models and ANDs capabilities",
 test("pool catalog intersection rejects route mismatch and an empty common set", () => {
   const base = models.normalizeImageModelCatalog(
     [{ id: "gpt-image-2" }],
-    "https://www.fhl.mom",
+    "https://www.007.team",
     "fhl",
     1000,
   );
   const otherProvider = models.normalizeImageModelCatalog(
     [{ id: "gpt-image-2" }],
-    "https://www.fhl.mom/v1",
+    "https://www.007.team/v1",
     "fhl-secondary",
     2000,
   );
   const noCommonModel = models.normalizeImageModelCatalog(
     [{ id: "gpt-image-2.5-flare" }],
-    "https://www.fhl.mom/v1",
+    "https://www.007.team/v1",
     "fhl",
     2000,
   );

@@ -5,6 +5,34 @@ import test from "node:test";
 const policy = await import("../src/lib/providerPolicy.ts");
 const profiles = await import("../src/lib/profiles.ts");
 const fhlAPI = await import("../src/lib/fhlAPI.ts");
+const kernel = await import("../../../shared/kernel/requestModel.js");
+
+test("upgrading FHL requires consent and discards proofs for the retired origin", () => {
+  const legacy = "https://WWW.FHL.MOM:443/v1/";
+  const parse = (id, mode, baseURL, patch = {}) => profiles.tryParseProfile(makeProfile(id, mode, {
+    baseURL, imageModelID: "gpt-image-2.6", textModelID: "custom-text",
+    imageModelValidatedAt: 12, imageModelCatalogValidationId: "old-proof-123",
+    imageModelAvailable: true, imageModelSupportsTransparency: true, ...patch,
+  }));
+  const saved = [parse("slot", "responses", legacy, { fhlImagesPoolSlot: 9 }),
+    parse("image", "images", legacy), parse("text", "responses", legacy),
+    parse("custom", "images", "https://www.fhl.mom.example.org")];
+  assert.throws(() => kernel.normalizeBaseURL(legacy), /旧地址/);
+  const migrated = profiles.migrateStoredFHLProfiles(saved);
+  assert.equal(migrated[3], saved[3]);
+  assert.equal(migrated[0].fhlImagesPoolSlot, 9);
+  for (const [i, p] of migrated.slice(0, 3).entries()) {
+    assert.equal(p.id, saved[i].id);
+    assert.equal(p.apiMode, saved[i].apiMode);
+    assert.equal(p.baseURL, "https://www.007.team");
+    assert.equal(p.imageModelID, "gpt-image-2.6");
+    assert.equal(p.textModelID, "custom-text");
+    assert.equal(p.imageModelCatalogValidationId, undefined);
+    assert.equal(p.imageModelSupportsTransparency, undefined);
+  }
+  assert.equal(profiles.migrateStoredFHLProfiles(migrated), migrated);
+  assert.equal(new URL(fhlAPI.FHL_REGISTER_URL).origin, kernel.FHL_BASE_URL);
+});
 
 const fhlAPISource = readFileSync(new URL("../src/lib/fhlAPI.ts", import.meta.url), "utf8");
 const sharedSource = readFileSync(new URL("../src/state/studioStore.shared.ts", import.meta.url), "utf8");
@@ -77,26 +105,27 @@ test("only FHL image-generation profiles follow the global transport", () => {
 
 test("official FHL recognition matches the native pool URL boundary", () => {
   for (const baseURL of [
-    "https://www.fhl.mom",
-    "https://www.fhl.mom/",
-    "https://www.fhl.mom/v1",
-    "https://www.fhl.mom/v1/",
-    "https://www.fhl.mom:443",
-    "https://www.fhl.mom:443/v1",
-    "https://WWW.FHL.MOM:443/v1",
+    "https://www.007.team",
+    "https://www.007.team/",
+    "https://www.007.team/v1",
+    "https://www.007.team/v1/",
+    "https://www.007.team:443",
+    "https://www.007.team:443/v1",
+    "https://WWW.007.TEAM:443/v1",
   ]) {
     assert.equal(policy.isOfficialFHLProfile({ apiMode: "responses", baseURL }), true, baseURL);
   }
   for (const baseURL of [
-    "http://www.fhl.mom",
-    "https://fhl.mom",
-    "https://www.fhl.mom.evil.test",
-    "https://www.fhl.mom/v1/images",
-    "https://www.fhl.mom/v%31",
-    "https://www.fhl.mom?redirect=https://evil.test",
-    "https://www.fhl.mom/#fragment",
-    "https://user@www.fhl.mom",
-    "https://www.fhl.mom:444/v1",
+    "http://www.007.team",
+    "https://www.fhl.mom",
+    "https://007.team",
+    "https://www.007.team.evil.test",
+    "https://www.007.team/v1/images",
+    "https://www.007.team/v%31",
+    "https://www.007.team?redirect=https://evil.test",
+    "https://www.007.team/#fragment",
+    "https://user@www.007.team",
+    "https://www.007.team:444/v1",
   ]) {
     assert.equal(policy.isOfficialFHLProfile({ apiMode: "responses", baseURL }), false, baseURL);
   }
@@ -105,7 +134,7 @@ test("official FHL recognition matches the native pool URL boundary", () => {
 test("text profiles and FHL pool profiles remain disjoint", () => {
   const textResponses = makeProfile("text", "responses");
   const explicitPortTextResponses = makeProfile("text-443", "responses", {
-    baseURL: "https://www.fhl.mom:443/v1",
+    baseURL: "https://www.007.team:443/v1",
   });
   const slottedResponses = makeProfile("slot", "responses", { fhlImagesPoolSlot: 7 });
   const images = makeProfile("images", "images");
@@ -158,7 +187,7 @@ test("ensuring an Android text profile never activates it during create or reuse
   assert.deepEqual(createActivations, []);
 
   const existing = makeProfile("text-existing", "responses", {
-    baseURL: "https://www.fhl.mom:443/v1",
+    baseURL: "https://www.007.team:443/v1",
   });
   const updateCalls = [];
   const reuseActivations = [];

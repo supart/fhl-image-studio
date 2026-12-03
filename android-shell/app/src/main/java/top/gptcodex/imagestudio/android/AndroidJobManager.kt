@@ -576,13 +576,19 @@ internal fun normalizedSafeImageCatalogBaseURL(raw: String): String {
     return URI(scheme, null, host, normalizedPort, path.ifBlank { null }, null, null).toString().trimEnd('/')
 }
 
+internal fun checkedUpstreamURL(raw: String): URL = URL(raw).also {
+    require(!it.host.trimEnd('.').equals("www.fhl.mom", ignoreCase = true)) {
+        "FHL 旧地址已停用，请在配置中确认迁移后再请求。"
+    }
+}
+
 internal fun normalizedOfficialFHLBaseURL(raw: String): String? {
     val normalized = try {
         normalizedSafeImageCatalogBaseURL(raw)
     } catch (_: IllegalArgumentException) {
         return null
     }
-    return normalized.takeIf { it == "https://www.fhl.mom" }
+    return normalized.takeIf { it == "https://www.007.team" }
 }
 
 internal fun validateAndroidImageSubmissionMetadata(
@@ -1699,7 +1705,7 @@ object AndroidJobManager {
 
         val connection = openHttpConnection(url, proxyMode, proxyUrl).apply {
             requestMethod = "POST"
-            instanceFollowRedirects = shouldFollowRedirect("POST")
+            instanceFollowRedirects = shouldFollowRedirect("POST", url)
             connectTimeout = 30_000
             readTimeout = 600_000
             doInput = true
@@ -1804,7 +1810,7 @@ object AndroidJobManager {
         }
         val connection = openHttpConnection(built.url, proxyMode, proxyUrl).apply {
             requestMethod = "POST"
-            instanceFollowRedirects = shouldFollowRedirect("POST")
+            instanceFollowRedirects = shouldFollowRedirect("POST", built.url)
             connectTimeout = 30_000
             readTimeout = 600_000
             doInput = true
@@ -3025,7 +3031,7 @@ object AndroidJobManager {
         if (cancelledJobIds.contains(jobId)) throw CancellationException("cancelled")
         val connection = openHttpConnection(url, payload.optString("proxyMode", "system"), payload.optString("proxyURL", "")).apply {
             requestMethod = method
-            instanceFollowRedirects = shouldFollowRedirect(method)
+            instanceFollowRedirects = shouldFollowRedirect(method, url)
             this.connectTimeout = connectTimeout
             this.readTimeout = readTimeout
             doInput = true
@@ -3210,7 +3216,8 @@ object AndroidJobManager {
         }
     }
 
-    private fun shouldFollowRedirect(method: String): Boolean = method.equals("GET", ignoreCase = true)
+    private fun shouldFollowRedirect(method: String, url: String): Boolean =
+        method.equals("GET", ignoreCase = true) && !URL(url).host.trimEnd('.').equals("www.007.team", ignoreCase = true)
 
     private fun isAPIMartNetworkFallbackError(error: Throwable): Boolean {
         if (error is JobRequestException && !error.retryable) return false
@@ -4780,7 +4787,7 @@ object AndroidJobManager {
     }
 
     private fun openHttpConnection(url: String, proxyMode: String, proxyUrl: String): HttpURLConnection {
-        val target = URL(url)
+        val target = checkedUpstreamURL(url)
         val connection = when (normalizeProxyMode(proxyMode)) {
             "none" -> target.openConnection(Proxy.NO_PROXY)
             "custom" -> target.openConnection(parseCustomProxy(proxyUrl))

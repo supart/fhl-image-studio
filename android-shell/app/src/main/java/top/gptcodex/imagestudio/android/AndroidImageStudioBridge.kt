@@ -45,8 +45,9 @@ import kotlin.math.roundToInt
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 
-internal fun shouldFollowBridgeRedirect(method: String): Boolean {
-    return method.equals("GET", ignoreCase = true) || method.equals("HEAD", ignoreCase = true)
+internal fun shouldFollowBridgeRedirect(method: String, url: String): Boolean {
+    val safeMethod = method.equals("GET", ignoreCase = true) || method.equals("HEAD", ignoreCase = true)
+    return safeMethod && !URL(url).host.trimEnd('.').equals("www.007.team", ignoreCase = true)
 }
 
 private val probeModelIdPattern = Regex("^[A-Za-z0-9][A-Za-z0-9._:-]{1,159}$")
@@ -307,6 +308,7 @@ class AndroidImageStudioBridge(
     private val webView: WebView,
     private val launchOpenImageDialog: () -> Unit,
     private val launchImportHistory: () -> Unit,
+    private val referencePreviewChanged: (Boolean) -> Unit,
 ) {
     private val prefs = context.getSharedPreferences("image_studio_android", Context.MODE_PRIVATE)
     private val credentialStore = AndroidCredentialStore(context)
@@ -326,6 +328,11 @@ class AndroidImageStudioBridge(
         private const val apimartOfficialBaseUrl = "https://api.apimart.ai"
         private const val apimartOfficialHost = "api.apimart.ai"
         private const val apimartLegacyBaseUrl = "https://api.apib.ai"
+    }
+
+    @JavascriptInterface
+    fun setReferencePreviewOpen(open: Boolean) {
+        webView.post { referencePreviewChanged(open) }
     }
 
     @JavascriptInterface
@@ -854,7 +861,7 @@ class AndroidImageStudioBridge(
             try {
                 val connection = openHttpConnection(url, proxyMode, proxyUrl).apply {
                     requestMethod = method
-                    instanceFollowRedirects = shouldFollowBridgeRedirect(method)
+                    instanceFollowRedirects = shouldFollowBridgeRedirect(method, url)
                     connectTimeout = connectTimeoutForUrl(url, 30_000)
                     readTimeout = 180_000
                     doInput = true
@@ -1152,7 +1159,7 @@ class AndroidImageStudioBridge(
     private fun openHttpConnection(url: String, proxyMode: String, proxyUrl: String): HttpURLConnection {
         System.setProperty("java.net.preferIPv4Stack", "true")
         System.setProperty("java.net.preferIPv6Addresses", "false")
-        val target = URL(url)
+        val target = checkedUpstreamURL(url)
         val connection = when (normalizeProxyMode(proxyMode)) {
             "none" -> target.openConnection(Proxy.NO_PROXY)
             "custom" -> target.openConnection(parseCustomProxy(proxyUrl))

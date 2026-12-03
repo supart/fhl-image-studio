@@ -30,7 +30,7 @@ function makePoolProfile(id, slot, patch = {}) {
     name: `FHL${slot} Images`,
     apiMode: "images",
     requestPolicy: "openai",
-    baseURL: "https://www.fhl.mom",
+    baseURL: "https://www.007.team",
     textModelID: "",
     imageModelID: "gpt-image-2",
     concurrencyLimit: 4,
@@ -45,7 +45,7 @@ function makePoolProfile(id, slot, patch = {}) {
 
 function catalog(models, fetchedAt) {
   return {
-    ...normalizeImageModelCatalog(models, "https://www.fhl.mom", "fhl", fetchedAt),
+    ...normalizeImageModelCatalog(models, "https://www.007.team", "fhl", fetchedAt),
     validationId: `catalog-receipt-${fetchedAt ?? "now"}`,
   };
 }
@@ -58,7 +58,7 @@ test("validation signature is stable, ordered, and never includes credential con
       exists: true,
       enabled: true,
       credentialPresent: true,
-      baseURL: "https://www.fhl.mom/v1/",
+      baseURL: "https://www.007.team/v1/",
       provider: "fhl",
     },
     {
@@ -67,7 +67,7 @@ test("validation signature is stable, ordered, and never includes credential con
       exists: true,
       enabled: true,
       credentialPresent: false,
-      baseURL: "https://www.fhl.mom",
+      baseURL: "https://www.007.team",
       provider: "fhl",
     },
   ];

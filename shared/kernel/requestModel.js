@@ -14,7 +14,7 @@ export const OPENAI_IMAGE_MAX_PIXELS = 8_294_400;
 export const OPENAI_IMAGE_MAX_SIDE = 3_840;
 export const OPENAI_IMAGE_ALIGNMENT = 16;
 export const OPENAI_IMAGE_MAX_ASPECT = 3;
-export const FHL_BASE_URL = "https://www.fhl.mom";
+export const FHL_BASE_URL = "https://www.007.team";
 
 const NO_PROMPT_REVISION_INSTRUCTIONS = "You are a tool runner. Pass the user prompt to image_generation VERBATIM. DO NOT rewrite, expand, polish, or revise it in any way. Use the exact text the user gave.";
 const SAFE_IMAGE_TOOL_INSTRUCTIONS = "Use the image_generation tool and return an image result, not a text-only answer. If the user's wording is ambiguous or may trigger a safety refusal, adapt it into a policy-compliant visual prompt while preserving the creative intent.";
@@ -24,7 +24,13 @@ const PROMPT_REVERSE_INSTRUCTIONS = "Analyze the attached image and write a deta
 const PROMPT_REVERSE_USER_TEXT = "Write a Simplified Chinese text-to-image prompt for the attached image.";
 
 export function normalizeBaseURL(raw) {
-  return String(raw || "").trim().replace(/\/+$/, "");
+  const value = String(raw || "").trim().replace(/\/+$/, "");
+  let host;
+  try { host = new URL(value).hostname; } catch { return value; }
+  if (host.replace(/\.$/, "") === "www.fhl.mom") {
+    throw new Error("FHL 旧地址已停用，请在配置中确认迁移后再请求。");
+  }
+  return value;
 }
 
 export function normalizeAPIMode(apiMode) {

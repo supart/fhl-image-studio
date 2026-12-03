@@ -687,7 +687,7 @@ test("runtimeHost carries native catalog receipts and invalidates proofs without
           if (method === "ListImageModels") {
             window.__imageStudioNativeResolve?.(requestId, {
               modelCount: 1,
-              baseURL: "https://www.fhl.mom",
+              baseURL: "https://www.007.team",
               provider: "fhl",
               fetchedAt: 7000,
               validationId: "catalog-native-1",
@@ -704,7 +704,7 @@ test("runtimeHost carries native catalog receipts and invalidates proofs without
   }, async () => {
     const runtimeHost = await loadRuntimeHost();
     const catalog = await runtimeHost.listImageModelsFromUpstream(
-      "https://www.fhl.mom",
+      "https://www.007.team",
       "sk-test-models",
       "fhl",
       "system",
@@ -716,7 +716,7 @@ test("runtimeHost carries native catalog receipts and invalidates proofs without
     assert.equal(catalog.fetchedAt, 7000);
     assert.equal(await runtimeHost.commitAndroidImageModelValidationBatch({
       modelID: "gpt-image-2.6",
-      baseURL: "https://www.fhl.mom",
+      baseURL: "https://www.007.team",
       provider: "fhl",
       fetchedAt: 7000,
       available: true,

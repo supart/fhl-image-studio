@@ -419,6 +419,7 @@ html[data-platform="android"] .android-canvas-source-preview img {
 }
 
 html[data-platform="android"] .android-canvas-source-preview {
+  touch-action: manipulation;
   display: grid;
   place-items: center;
   border: 0;
@@ -1232,3 +1233,5 @@ html[data-ui-family="android"] .studio.fullscreen .canvas-shell {
 html[data-ui-family="android"] .studio.fullscreen .android-rail {
   display: none !important;
 }
+
+.android-reference-status { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }

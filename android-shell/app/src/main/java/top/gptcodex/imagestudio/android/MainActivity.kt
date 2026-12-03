@@ -19,6 +19,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -245,12 +246,19 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
+        val closeReference = object : OnBackPressedCallback(false) {
+            override fun handleOnBackPressed() {
+                webView.evaluateJavascript("document.querySelector('[data-close-reference]')?.click()", null)
+            }
+        }
+        onBackPressedDispatcher.addCallback(this, closeReference)
         bridge = AndroidImageStudioBridge(
             this,
             webView,
             launchOpenImageDialog = {
                 launchImageImport()
             },
+            referencePreviewChanged = { closeReference.isEnabled = it },
             launchImportHistory = {
                 importHistoryLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
             },

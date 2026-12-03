@@ -8,12 +8,12 @@ import { openExternalURLForPlatform } from "../../platform/android/bridge";
 import { OpenExternalURL } from "../../platform/runtime/host";
 
 const BRAND_TITLE = "FHL Image Studio 方汤圆版";
-const BRAND_VERSION = "V2.0.5";
+const BRAND_VERSION = "V2.0.6";
 const HEADER_LOGO_SRC = "favicon.png";
 const FHL_QQ_GROUP = "207550870";
 const FHL_QQ_PROMO = `FHL官方QQ交流群:${FHL_QQ_GROUP} 进群免费获取GPT image2生图福利！`;
 const FHL_INVITE_CODE = "LPUH6EEHGK3R";
-const FHL_REGISTER_URL = "https://www.fhl.mom/register?aff=LPUH6EEHGK3R";
+const FHL_REGISTER_URL = "https://www.007.team/register?aff=LPUH6EEHGK3R";
 
 async function copyText(text: string) {
   if (navigator.clipboard?.writeText) {

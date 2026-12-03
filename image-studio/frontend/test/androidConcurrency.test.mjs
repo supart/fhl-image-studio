@@ -324,9 +324,11 @@ test("Android paid submission failures cannot trigger a second POST", () => {
     androidJobManager,
     /private fun paidSubmissionAttemptNumbers\(apiMode: String\): IntRange \{[\s\S]*?"images", "responses", "apimart", "runninghub" -> 1\.\.1[\s\S]*?\n    \}/,
   );
-  assert.match(androidJobManager, /private fun shouldFollowRedirect\(method: String\): Boolean = method\.equals\("GET", ignoreCase = true\)/);
-  assert.match(androidJobManager, /requestMethod = "POST"\s*instanceFollowRedirects = shouldFollowRedirect\("POST"\)/);
-  assert.match(androidJobManager, /requestMethod = method\s*instanceFollowRedirects = shouldFollowRedirect\(method\)/);
+  assert.match(androidJobManager, /private fun shouldFollowRedirect\(method: String, url: String\): Boolean =\s*method\.equals\("GET", ignoreCase = true\) && !URL\(url\)\.host\.trimEnd\('\.'\)\.equals\("www\.007\.team", ignoreCase = true\)/);
+  for (const target of ["url", "built.url"]) {
+    assert.ok(androidJobManager.replace(/\s+/g, " ").includes('requestMethod = "POST" instanceFollowRedirects = shouldFollowRedirect("POST", ' + target + ')'));
+  }
+  assert.match(androidJobManager, /requestMethod = method\s*instanceFollowRedirects = shouldFollowRedirect\(method, url\)/);
   assert.doesNotMatch(androidJobManager, /WithRetries|maxAttempts|retryBackoffMs/);
 
   const submissionBasesStart = androidJobManager.indexOf("private fun apimartSubmissionBaseURLs(");
@@ -341,7 +343,7 @@ test("Android paid submission failures cannot trigger a second POST", () => {
     ["5xx", /if \(status !in 200\.\.299\)/],
     ["empty response", /did not return an image|result image is empty|interface returned empty/i],
     ["parse failure", /JSON parse failed|extractFinalImageResult\(rawText\)/],
-    ["3xx redirect", /shouldFollowRedirect\("POST"\)/],
+    ["3xx redirect", /shouldFollowRedirect\("POST", url\)/],
   ];
   for (const [failure, contract] of failureContracts) {
     assert.match(androidJobManager, contract, `${failure} must remain on the single-attempt failure path`);

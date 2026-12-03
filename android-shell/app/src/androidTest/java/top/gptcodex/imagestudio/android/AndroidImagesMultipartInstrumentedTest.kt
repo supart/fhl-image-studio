@@ -26,7 +26,7 @@ class AndroidImagesMultipartInstrumentedTest {
         second.writeBytes(byteArrayOf(4, 5, 6))
         try {
             val payload = JSONObject()
-                .put("baseURL", "https://www.fhl.mom")
+                .put("baseURL", "https://www.007.team")
                 .put("mode", "edit")
                 .put("imageModelID", "gpt-image-2")
                 .put("size", "1536x1152")
@@ -66,7 +66,7 @@ class AndroidImagesMultipartInstrumentedTest {
             .apply { isAccessible = true }
 
         val transparentPayload = JSONObject()
-            .put("baseURL", "https://www.fhl.mom")
+            .put("baseURL", "https://www.007.team")
             .put("mode", "generate")
             .put("imageModelID", "gpt-image-2.5-flare")
             .put("prompt", "a glass orb")
@@ -105,7 +105,7 @@ class AndroidImagesMultipartInstrumentedTest {
             .apply { isAccessible = true }
         val transparentPayload = JSONObject()
             .put("apiMode", "responses")
-            .put("baseURL", "https://www.fhl.mom")
+            .put("baseURL", "https://www.007.team")
             .put("imageModelID", "gpt-image-2.5-sunburst")
             .put("textModelID", "gpt-5.5")
             .put("prompt", "a carved pendant")

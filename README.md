@@ -4,9 +4,10 @@
 
 本仓库按 GNU AGPLv3.0 公开完整对应源码。Android 首次安装不内置 API Key；用户须自行配置服务凭据。
 
-## Android V2.0.5
+## Android V2.0.6（本地发布候选）
 
-- 版本：`V2.0.5 / 1050005`
+- 版本：`V2.0.6 / 1050006`，FHL 官方地址：`https://www.007.team`。
+- 从 V2.0.5 升级时，保留已保存的 FHL Key 并将官方配置迁移到新地址；请在十槽面板重新验证并保存模型。已冻结的旧站任务不会改址重发。
 - 正式包名：`top.fangtangyuan.fhlstudio.android`
 - 最低系统：Android 9（API 28）
 - 默认协议：FHL Images API；保留独立的 FHL Responses API
@@ -40,17 +41,17 @@ npx tsc --noEmit
 
 cd ../../android-shell
 $env:IMAGE_STUDIO_ANDROID_USE_PREBUILT_FRONTEND='1'
-$env:IMAGE_STUDIO_ANDROID_VERSION_NAME='V2.0.5'
-$env:IMAGE_STUDIO_ANDROID_VERSION_CODE='1050005'
+$env:IMAGE_STUDIO_ANDROID_VERSION_NAME='V2.0.6'
+$env:IMAGE_STUDIO_ANDROID_VERSION_CODE='1050006'
 $env:IMAGE_STUDIO_GIT_COMMIT=(git -C .. rev-parse HEAD)
-$env:IMAGE_STUDIO_BUILD_ID='android-v2.0.5-release'
-./gradlew.bat testDebugUnitTest lintRelease assembleRelease
+$env:IMAGE_STUDIO_BUILD_ID='android-v2.0.6-debug'
+./gradlew.bat testDebugUnitTest assembleDebug
 ```
 
 正式 APK、源码 ZIP 和最终附件必须按 [GITHUB_UPLOAD_STEPS.md](./GITHUB_UPLOAD_STEPS.md) 完成签名身份核验、隐私扫描和 SHA-256 复核后方可发布。
 
 ## 发布状态
 
-本分支对应 Android V2.0.5。正式 APK 与完整对应源码以独立 Tag `v2.0.5-android` 的 Release 附件为准，实际签名包验收与哈希见 Release 正文；不合入 `main`，不改变跨平台 latest 标记。详细更新说明见 [RELEASE_NOTES_V2.0.5_ANDROID.md](./RELEASE_NOTES_V2.0.5_ANDROID.md)，发布步骤见 [GITHUB_UPLOAD_STEPS.md](./GITHUB_UPLOAD_STEPS.md)。
+V2.0.6 当前为本地发布准备候选。正式签名 APK 与最终设备验收仍待完成；未推送分支、未创建 Tag 或 GitHub Release。已发布基线为 v2.0.5-android。
 
 本仓库和正式 APK 不得包含 API Key、用户图片、生成历史、任务日志、Keystore 或签名密码。许可证见 [LICENSE](./LICENSE)，上游署名见 [NOTICE.md](./NOTICE.md)。

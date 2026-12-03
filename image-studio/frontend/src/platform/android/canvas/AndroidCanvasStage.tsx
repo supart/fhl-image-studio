@@ -3,7 +3,7 @@ import { Arrow, Image as KonvaImage, Layer, Line, Rect, Stage } from "react-konv
 import Konva from "konva";
 import { shallow } from "zustand/shallow";
 import { useStudioStore } from "../../../state/studioStore";
-import type { APIMode, HistoryItem, JobGroupSnapshot, JobSlotSnapshot } from "../../../types/domain";
+import type { APIMode, HistoryItem, SourceImage, JobGroupSnapshot, JobSlotSnapshot } from "../../../types/domain";
 import type { Stroke } from "../../../state/studioStore.types";
 import { AnnotationShape } from "../../../components/canvas/AnnotationShape";
 import { BatchResultGrid, type BatchGridSlot } from "../../../components/canvas/BatchResultGrid";
@@ -12,18 +12,14 @@ import { copyImageB64ToClipboard, copyImageURLToClipboard, useImageFromSource } 
 import { StreamPreviewBadge } from "../../../components/canvas/StreamPreviewBadge";
 import { useCanvasShortcuts } from "../../../components/canvas/useCanvasShortcuts";
 import { historyPreviewSrc, isTransientPreviewItem } from "../../../lib/images";
+import { sourceToDataURL } from "../../../lib/virtualHostStore";
 import { bestEffortUUID } from "../../../lib/runtimeCompat.ts";
 import { normalizeFHLImagesPoolSlot, upstreamConfigShortLabel } from "../../../lib/profiles";
 import { latestGroup } from "../../../state/browserJobs";
 import { streamPreviewItemsFromPreviews } from "../../../state/studioStore.streamPreview";
 import { vibrateForPlatform } from "../bridge";
 
-type ViewState = { scale: number; x: number; y: number };
-type PinchState = {
-  distance: number;
-  center: { x: number; y: number };
-  view: ViewState;
-};
+import { fitCanvas, scaleAt, useCanvasTouch, type CanvasView as ViewState } from "./useCanvasTouch";
 
 const MIN_VIEW_SCALE = 0.05;
 const MAX_VIEW_SCALE = 8;
@@ -94,7 +90,39 @@ function providerAPIShortLabel(label: string) {
   return trimmed === "FHL" || trimmed === "APIMart" ? trimmed : "";
 }
 
-export function AndroidCanvasStage() {
+// Keep the original source separate from the task image (and from its mask lifecycle).
+function useReferenceImage(source: SourceImage | null) {
+  const [loaded, setLoaded] = useState<{ source: SourceImage; image: HTMLImageElement | null } | null>(null);
+  useEffect(() => {
+    setLoaded(null);
+    if (!source) return;
+    let disposed = false;
+    const el = new Image();
+    const objectURL = source.imageBlob ? URL.createObjectURL(source.imageBlob) : "";
+    async function load() {
+      const original = objectURL || await sourceToDataURL(source).catch(() => "");
+      if (disposed) return;
+      const preview = source!.previewUrl;
+      let fallback = original && preview !== original ? preview : undefined;
+      el.onload = () => setLoaded({ source: source!, image: el });
+      el.onerror = () => {
+        if (fallback) { const url = fallback; fallback = undefined; el.src = url; }
+        else setLoaded({ source: source!, image: null });
+      };
+      if (original || preview) el.src = original || preview!;
+      else setLoaded({ source: source!, image: null });
+    }
+    void load();
+    return () => {
+      disposed = true;
+      el.onload = el.onerror = null;
+      if (objectURL) URL.revokeObjectURL(objectURL);
+    };
+  }, [source]);
+  return loaded && loaded.source === source ? loaded : null;
+}
+
+export function AndroidCanvasStage({ reference }: { reference: SourceImage | null }) {
   const {
     currentImage, tool, brushSize, brushMode,
     annotationKind, annotationColor,
@@ -303,7 +331,7 @@ export function AndroidCanvasStage() {
   )) ?? false;
   const showingLiveBatchGrid = isRunning && visibleBatchSlotCount > 1;
   const showingCompletedBatchGrid = !isRunning && (resultGridOpen || activeJobGroupHasFailedSlot) && visibleBatchSlotCount > 1;
-  const showingResultGrid = showingLiveBatchGrid || showingCompletedBatchGrid;
+  const showingResultGrid = !reference && (showingLiveBatchGrid || showingCompletedBatchGrid);
   const showingSingleLivePlaceholder = isRunning
     && visibleBatchSlotCount === 1
     && !showingResultGrid
@@ -311,15 +339,14 @@ export function AndroidCanvasStage() {
 
   const stageRef = useRef<Konva.Stage | null>(null);
   const roRef = useRef<ResizeObserver | null>(null);
-  const pinchRef = useRef<PinchState | null>(null);
-  const pinchingRef = useRef(false);
   const ignoreDragEndRef = useRef(false);
-  const [pinching, setPinching] = useState(false);
-  const effectiveTool = pinching ? "pan" : tool;
+  const effectiveTool = reference ? "pan" : tool;
 
   const currentImageURL = historyPreviewSrc(currentImage, null);
-  const image = useImageFromSource(currentImage?.previewBlob ?? currentImage?.imageBlob ?? null, currentImage?.previewUrl ? undefined : currentImage?.imageB64, currentImageURL);
-  const isCurrentStreamPreview = isTransientPreviewItem(currentImage);
+  const taskImage = useImageFromSource(currentImage?.previewBlob ?? currentImage?.imageBlob ?? null, currentImage?.previewUrl ? undefined : currentImage?.imageB64, currentImageURL);
+  const loadedReference = useReferenceImage(reference);
+  const image = reference ? loadedReference?.image : taskImage;
+  const isCurrentStreamPreview = !reference && isTransientPreviewItem(currentImage);
 
   const [hostSize, setHostSize] = useState({ w: 0, h: 0 });
   const hostRef = useCallback((node: HTMLDivElement | null) => {
@@ -348,18 +375,8 @@ export function AndroidCanvasStage() {
     } as ResizeObserver;
   }, []);
 
-  function computeFit(img: HTMLImageElement | null, hw: number, hh: number) {
-    if (!img || hw === 0 || hh === 0) return { scale: 1, x: 0, y: 0, w: 0, h: 0 };
-    const pad = Math.max(18, Math.min(36, Math.floor(Math.min(hw, hh) * 0.07)));
-    const sw = (hw - pad * 2) / img.width;
-    const sh = (hh - pad * 2) / img.height;
-    const scale = Math.min(sw, sh, 1);
-    const w = img.width * scale;
-    const h = img.height * scale;
-    return { scale, x: (hw - w) / 2, y: (hh - h) / 2, w, h };
-  }
+  const fit = fitCanvas(image?.naturalWidth ?? 0, image?.naturalHeight ?? 0, hostSize.w, hostSize.h);
 
-  const fit = computeFit(image, hostSize.w, hostSize.h);
   const [userView, setUserView] = useState<ViewState | null>(null);
   const view = userView ?? { scale: fit.scale, x: fit.x, y: fit.y };
   const viewRef = useRef<ViewState>(view);
@@ -387,8 +404,15 @@ export function AndroidCanvasStage() {
   }, [view.x, view.y, view.scale, image, hostSize.w, hostSize.h, setField]);
 
   function resetView() {
-    viewRef.current = { scale: fit.scale, x: fit.x, y: fit.y };
+    touch.cancel();
+    ignoreDragEndRef.current = true;
+    const stage = stageRef.current;
+    stage?.stopDrag();
+    viewRef.current = fit;
     setUserView(null);
+    stage?.position({ x: fit.x, y: fit.y });
+    stage?.scale({ x: fit.scale, y: fit.scale });
+    stage?.batchDraw();
   }
 
   function setView(next: ViewState) {
@@ -397,7 +421,7 @@ export function AndroidCanvasStage() {
   }
 
   function cycleZoom() {
-    if (!image || hostSize.w === 0) return;
+    if (!image || hostSize.w === 0 || touch.owns() || touch.afterMulti()) return;
     vibrateForPlatform(10);
     const latestView = viewRef.current;
     if (Math.abs(latestView.scale - 1) > 0.001) {
@@ -411,24 +435,13 @@ export function AndroidCanvasStage() {
     }
   }
 
-  function clampScale(value: number) {
-    return Math.max(MIN_VIEW_SCALE, Math.min(MAX_VIEW_SCALE, value));
-  }
+
 
   function zoomAround(point: { x: number; y: number }, nextScaleValue: number) {
     if (!image || hostSize.w === 0 || hostSize.h === 0) return;
     const latestView = viewRef.current;
-    const oldScale = Math.max(MIN_VIEW_SCALE, latestView.scale);
-    const nextScale = clampScale(nextScaleValue);
-    const imagePoint = {
-      x: (point.x - latestView.x) / oldScale,
-      y: (point.y - latestView.y) / oldScale,
-    };
-    setView({
-      scale: nextScale,
-      x: point.x - imagePoint.x * nextScale,
-      y: point.y - imagePoint.y * nextScale,
-    });
+    const nextScale = Math.max(Math.min(fit.scale, MIN_VIEW_SCALE), Math.min(MAX_VIEW_SCALE, nextScaleValue));
+    setView(scaleAt(latestView, point, point, nextScale));
   }
 
   function zoomBy(factor: number) {
@@ -452,20 +465,25 @@ export function AndroidCanvasStage() {
   const [, setDrawingTick] = useState(0);
   const [drag, setDrag] = useState<null | { kind: "rect" | "arrow" | "freehand" | "text"; sx: number; sy: number; x: number; y: number }>(null);
 
-  useEffect(() => {
+  const displayedSource = reference ?? currentImage?.id;
+  const resetTick = reference ? null : canvasViewResetTick;
+  useLayoutEffect(() => {
     viewRef.current = { scale: fit.scale, x: fit.x, y: fit.y };
     setUserView(null);
-    setMaskDataURL(null);
     drawingRef.current = { active: false, current: null };
     freehandRef.current = null;
     setDrag(null);
-    pinchRef.current = null;
-    ignoreDragEndRef.current = false;
-    setPinching(false);
+    touch.cancel();
+    ignoreDragEndRef.current = true;
+
+  }, [displayedSource, resetTick]);
+
+  useEffect(() => {
+    setMaskDataURL(null);
   }, [currentImage?.id, canvasViewResetTick, setMaskDataURL]);
 
   function beginPointer(e: Konva.KonvaEventObject<PointerEvent>) {
-    if (!image || pinching) return;
+    if (!image || touch.owns() || !e.evt.isPrimary) return;
     ignoreDragEndRef.current = false;
     const local = stagePointerToImageCoord();
     if (!local) return;
@@ -499,7 +517,7 @@ export function AndroidCanvasStage() {
   }
 
   function movePointer() {
-    if (!image || pinching) return;
+    if (!image || touch.owns()) return;
     const local = stagePointerToImageCoord();
     if (!local) return;
     if (effectiveTool === "mask" && drawingRef.current.active && drawingRef.current.current) {
@@ -514,7 +532,7 @@ export function AndroidCanvasStage() {
   }
 
   function endPointer() {
-    if (pinching) return;
+    if (touch.owns()) return;
     if (effectiveTool === "mask" && drawingRef.current.active && drawingRef.current.current) {
       const finished = drawingRef.current.current;
       drawingRef.current = { active: false, current: null };
@@ -562,77 +580,17 @@ export function AndroidCanvasStage() {
     }
   }
 
-  function touchPoint(touch: Touch) {
-    const rect = stageRef.current?.container().getBoundingClientRect();
-    return {
-      x: touch.clientX - (rect?.left ?? 0),
-      y: touch.clientY - (rect?.top ?? 0),
-    };
-  }
-
-  function distance(a: { x: number; y: number }, b: { x: number; y: number }) {
-    return Math.hypot(a.x - b.x, a.y - b.y);
-  }
-
-  function center(a: { x: number; y: number }, b: { x: number; y: number }) {
-    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-  }
-
-  function beginPinch(e: Konva.KonvaEventObject<TouchEvent>) {
-    if (e.evt.touches.length < 2) return;
-    e.evt.preventDefault();
-    pinchingRef.current = true;
+  const touch = useCanvasTouch(() => viewRef.current, setView, fit.scale, () => {
+    ignoreDragEndRef.current = true;
     stageRef.current?.stopDrag();
-    const a = touchPoint(e.evt.touches[0]);
-    const b = touchPoint(e.evt.touches[1]);
     drawingRef.current = { active: false, current: null };
     freehandRef.current = null;
     setDrag(null);
-    pinchRef.current = {
-      distance: distance(a, b),
-      center: center(a, b),
-      view: viewRef.current,
-    };
-    setPinching(true);
-  }
-
-  function movePinch(e: Konva.KonvaEventObject<TouchEvent>) {
-    const pinch = pinchRef.current;
-    if (!pinch || e.evt.touches.length < 2) return;
-    e.evt.preventDefault();
-    const a = touchPoint(e.evt.touches[0]);
-    const b = touchPoint(e.evt.touches[1]);
-    const nextCenter = center(a, b);
-    const nextScale = clampScale(pinch.view.scale * (distance(a, b) / Math.max(1, pinch.distance)));
-    const imagePoint = {
-      x: (pinch.center.x - pinch.view.x) / pinch.view.scale,
-      y: (pinch.center.y - pinch.view.y) / pinch.view.scale,
-    };
-    setView({
-      scale: nextScale,
-      x: nextCenter.x - imagePoint.x * nextScale,
-      y: nextCenter.y - imagePoint.y * nextScale,
-    });
-  }
-
-  function endPinch(e: Konva.KonvaEventObject<TouchEvent>) {
-    if (e.evt.touches.length >= 2) return;
-    if (!pinchingRef.current && !pinchRef.current) return;
-    pinchRef.current = null;
-    pinchingRef.current = false;
-    ignoreDragEndRef.current = true;
-    stageRef.current?.stopDrag();
-    setPinching(false);
-  }
+  });
 
   function endStageDrag(e: Konva.KonvaEventObject<DragEvent>) {
-    if (pinchingRef.current || ignoreDragEndRef.current) {
-      e.target.stopDrag();
-      ignoreDragEndRef.current = false;
-      return;
-    }
-    const latestView = viewRef.current;
-    setView({ ...latestView, x: e.target.x(), y: e.target.y() });
+    if (e.target !== stageRef.current || touch.owns() || ignoreDragEndRef.current) return;
+    setView({ ...viewRef.current, x: e.target.x(), y: e.target.y() });
   }
 
   function onWheel(e: Konva.KonvaEventObject<WheelEvent>) {
@@ -648,13 +606,13 @@ export function AndroidCanvasStage() {
   }
 
   useEffect(() => {
-    if (!image || strokes.length === 0) {
+    if (!taskImage || strokes.length === 0) {
       setMaskDataURL(null);
       return;
     }
     const hasWhite = strokes.some((s) => !s.erase);
     setMaskDataURL(hasWhite ? "__PENDING_MASK__" : null);
-  }, [strokes, image, setMaskDataURL]);
+  }, [strokes, taskImage, setMaskDataURL]);
 
   useEffect(() => {
     (window as any).__canvasResetView = resetView;
@@ -670,6 +628,7 @@ export function AndroidCanvasStage() {
   }, [fit.scale, fit.x, fit.y, hostSize.h, hostSize.w, image, view.scale, view.x, view.y]);
 
   useCanvasShortcuts({
+    enabled: !reference,
     brushSize,
     cancel,
     compareB,
@@ -705,8 +664,8 @@ export function AndroidCanvasStage() {
 
   const activeStroke = drawingRef.current.current;
   const activeFreehand = freehandRef.current;
-  const hasStrokeLayer = strokes.length > 0 || !!activeStroke;
-  const hasAnnotationLayer = annotations.length > 0 || !!drag || !!activeFreehand;
+  const hasStrokeLayer = !reference && (strokes.length > 0 || !!activeStroke);
+  const hasAnnotationLayer = !reference && (annotations.length > 0 || !!drag || !!activeFreehand);
 
   return (
     <div
@@ -714,8 +673,11 @@ export function AndroidCanvasStage() {
       className="stage-host android-stage-host"
       data-running={isRunning ? "true" : "false"}
       data-batch-grid-open={showingResultGrid ? "true" : "false"}
-      style={{ cursor: !currentImage ? "default" : effectiveTool === "pan" ? "grab" : "crosshair" }}
+      style={{ cursor: !currentImage && !reference ? "default" : effectiveTool === "pan" ? "grab" : "crosshair" }}
     >
+      {reference && !image ? <span className="android-reference-status" role="status">
+        {loadedReference ? "参考图加载失败" : "正在加载参考图…"}
+      </span> : null}
       {showingResultGrid ? (
         <BatchResultGrid
           items={batchResults}
@@ -733,14 +695,14 @@ export function AndroidCanvasStage() {
           title={showingLiveBatchGrid ? `本批预览 · ${jobsCompleted}/${jobsTotal}` : `本批结果 · ${batchResults.length}/${visibleBatchSlotCount} 张`}
         />
       ) : null}
-      {showingSingleLivePlaceholder ? (
+      {!reference && showingSingleLivePlaceholder ? (
         <AndroidSinglePendingPreview
           completed={jobsCompleted}
           total={Math.max(jobsTotal, 1)}
           apiLabel={apiLabelForBatchIndex(0)}
         />
       ) : null}
-      {!showingResultGrid && currentImage && compareB ? (
+      {!reference && !showingResultGrid && currentImage && compareB ? (
         <CompareOverlay
           aBlob={currentImage.imageBlob ?? null}
           aB64={currentImage.imageB64}
@@ -752,8 +714,8 @@ export function AndroidCanvasStage() {
           onSplit={setCompareSplit}
         />
       ) : null}
-      {!showingResultGrid && currentImage && !compareB && hostSize.w > 0 && hostSize.h > 0 ? (
-        <div className={`stage-canvas-wrap ${isCurrentStreamPreview ? "stream-preview-blur" : ""}`}>
+      {(reference || (!showingResultGrid && currentImage && !compareB)) && hostSize.w > 0 && hostSize.h > 0 ? (
+        <div {...touch.handlers} onDoubleClick={cycleZoom} className={`stage-canvas-wrap ${isCurrentStreamPreview ? "stream-preview-blur" : ""}`}>
           <Stage
             ref={stageRef}
             width={hostSize.w}
@@ -762,19 +724,13 @@ export function AndroidCanvasStage() {
             y={view.y}
             scaleX={view.scale}
             scaleY={view.scale}
-            draggable={effectiveTool === "pan" && !pinching}
+            draggable={effectiveTool === "pan"}
             onDragEnd={endStageDrag}
             onWheel={onWheel}
             onPointerDown={beginPointer}
             onPointerMove={movePointer}
             onPointerUp={endPointer}
             onPointerLeave={endPointer}
-            onDblClick={cycleZoom}
-            onDblTap={cycleZoom}
-            onTouchStart={beginPinch}
-            onTouchMove={movePinch}
-            onTouchEnd={endPinch}
-            onTouchCancel={endPinch}
           >
             <Layer listening={false}>
               {image ? (
@@ -883,7 +839,7 @@ export function AndroidCanvasStage() {
           ) : null}
         </div>
       ) : null}
-      {streamPreview && currentImage && !showingLiveBatchGrid ? (
+      {!reference && streamPreview && currentImage && !showingLiveBatchGrid ? (
         <div className="stream-preview-overlay">
           <StreamPreviewBadge compact />
         </div>

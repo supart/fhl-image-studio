@@ -9,7 +9,7 @@ const {
 } = await import("../src/platform/android/androidBackgroundMode.ts");
 
 const fetchedAt = 1_796_000_000_000;
-const baseURL = "https://www.fhl.mom";
+const baseURL = "https://www.007.team";
 const catalog = normalizeImageModelCatalog([
   "gpt-image-2",
   "gpt-image-2.5-flare",

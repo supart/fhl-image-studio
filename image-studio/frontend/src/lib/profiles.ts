@@ -22,7 +22,7 @@ export const PROFILES_LS_KEY = storageKey("gptcodex.profiles");
 export const ACTIVE_PROFILE_LS_KEY = storageKey("gptcodex.activeProfileId");
 export const FHL_PROFILE_ID = "fhl-responses-default";
 export const FHL_PROFILE_NAME = "配置1";
-export const FHL_BASE_URL = "https://www.fhl.mom";
+export const FHL_BASE_URL = "https://www.007.team";
 export const FHL_TEXT_MODEL_ID = "gpt-5.5";
 export const FHL_IMAGE_MODEL_ID = "gpt-image-2";
 export const DEFAULT_CONCURRENCY_LIMIT = 1;
@@ -77,6 +77,27 @@ export function normalizeProfileAPIMode(value: unknown): APIMode {
 
 export function isFHLBaseURL(baseURL: string): boolean {
   return normalizeProviderBaseURL(baseURL) === FHL_BASE_URL;
+}
+
+function isRetiredFHLProfile(profile: Pick<UpstreamProfile, "apiMode" | "baseURL">): boolean {
+  return (profile.apiMode === "images" || profile.apiMode === "responses")
+    && /^https:\/\/www\.fhl\.mom(?::443)?(?:\/v1)?\/?$/i.test(profile.baseURL.trim());
+}
+
+export function migrateStoredFHLProfiles(profiles: UpstreamProfile[]): UpstreamProfile[] {
+  if (!profiles.some(isRetiredFHLProfile)) return profiles;
+  return profiles.map(profile => isRetiredFHLProfile(profile) ? {
+    ...profile,
+    baseURL: FHL_BASE_URL,
+    imageModelValidatedAt: undefined,
+    imageModelCatalogBaseUrl: undefined,
+    imageModelCatalogProvider: undefined,
+    imageModelAvailable: undefined,
+    imageModelSupportsGenerations: undefined,
+    imageModelSupportsEdits: undefined,
+    imageModelSupportsTransparency: undefined,
+    imageModelCatalogValidationId: undefined,
+  } : profile);
 }
 
 export function normalizeFHLImagesPoolSlot(value: unknown): number | undefined {
@@ -402,7 +423,7 @@ export function tryParseProfile(raw: unknown): UpstreamProfile | null {
     : undefined;
   const rawConcurrencyLimit = typeof o.concurrencyLimit === "number" && o.concurrencyLimit >= 0
     ? Math.floor(o.concurrencyLimit) : 0;
-  const storedFHLPoolSlot = isOfficialFHLProfile({ apiMode, baseURL })
+  const storedFHLPoolSlot = (isOfficialFHLProfile({ apiMode, baseURL }) || isRetiredFHLProfile({ apiMode, baseURL }))
     ? normalizeFHLImagesPoolSlot(o.fhlImagesPoolSlot)
     : undefined;
   const continuousPoolEnabled = (apiMode === "images" || storedFHLPoolSlot !== undefined)

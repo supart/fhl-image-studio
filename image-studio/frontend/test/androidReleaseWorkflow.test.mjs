@@ -45,8 +45,8 @@ test("Android review workflow preserves exact release identity and read-only man
   assert.match(workflow, /permissions:\s*\n\s*contents: read/);
   assert.doesNotMatch(workflow, /\bpush:|contents: write|action-gh-release|gh release create/);
   assert.match(workflow, /ref: \$\{\{ github\.sha \}\}/);
-  assert.ok(step("Verify immutable build identity").includes('test "$RELEASE_VERSION_NAME" = "V2.0.5"'));
-  assert.ok(step("Verify immutable build identity").includes('test "$RELEASE_VERSION_CODE" = "1050005"'));
+  assert.ok(step("Verify immutable build identity").includes('test "$RELEASE_VERSION_NAME" = "V2.0.6"'));
+  assert.ok(step("Verify immutable build identity").includes('test "$RELEASE_VERSION_CODE" = "1050006"'));
   assert.match(step("Verify APK contract and release certificate"), /6b04a805e50cf66e37c740ad0336bbdf6445653f93802005967babf472e8da36/);
   assert.match(step("Package review artifacts"), /git archive[^\n]+ HEAD/);
 });

@@ -31,7 +31,7 @@ function cleanBuildIdentityPart(value: unknown, fallback: string): string {
   return cleaned || fallback;
 }
 
-const androidBuildVersion = cleanBuildIdentityPart(process.env.IMAGE_STUDIO_ANDROID_VERSION_NAME, "V2.0.5");
+const androidBuildVersion = cleanBuildIdentityPart(process.env.IMAGE_STUDIO_ANDROID_VERSION_NAME, "V2.0.6");
 const androidGitCommit = cleanBuildIdentityPart(process.env.IMAGE_STUDIO_GIT_COMMIT, "unknown-commit");
 const androidBuildId = cleanBuildIdentityPart(process.env.IMAGE_STUDIO_BUILD_ID, "local");
 const serviceInstanceId = isAndroidWebViewTarget
@@ -178,7 +178,7 @@ function localConfigPlugin(): Plugin {
               : "";
             const rendered = renderCLIEnv({
               apiKey: nextKey,
-              baseURL: cleanEnvValue(body?.baseURL, "https://www.fhl.mom"),
+              baseURL: cleanEnvValue(body?.baseURL, "https://www.007.team"),
               apiMode: oneOf(body?.apiMode, ["responses", "images"], "responses"),
               requestPolicy: oneOf(body?.requestPolicy, ["openai", "compat"], "openai"),
               imagesNewAPICompat: body?.imagesNewAPICompat === true,
@@ -303,7 +303,7 @@ export default defineConfig({
   server: {
     proxy: {
       [fhlProxyPrefix]: {
-        target: "https://www.fhl.mom",
+        target: "https://www.007.team",
         changeOrigin: true,
         secure: true,
         rewrite: (requestPath) => requestPath.replace(new RegExp(`^${fhlProxyPrefix}`), ""),

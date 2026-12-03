@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Verifies one frozen Android V2.0.3 Debug APK without clearing app data or changing the pool cursor directly.
 
@@ -858,7 +858,7 @@ function Get-DefaultNetworkState {
 
 function Test-UpstreamTcpReachability {
     $result = Invoke-NativeProcessCapture -FileName $script:AdbExecutable -Arguments @(
-        "-s", $Device, "shell", "sh", "-c", "echo -n | toybox nc -w 10 -q 1 www.fhl.mom 443"
+        "-s", $Device, "shell", "sh", "-c", "echo -n | toybox nc -w 10 -q 1 www.007.team 443"
     ) -TimeoutSeconds 20
     return ([int]$result.exitCode -eq 0)
 }
@@ -1323,7 +1323,7 @@ function Get-BrowserState {
   const isOfficialFHL=profile=>{
     try{
       const url=new URL(String(profile&&profile.baseURL||""));
-      return url.protocol==="https:"&&url.hostname.toLowerCase()==="www.fhl.mom"&&
+      return url.protocol==="https:"&&url.hostname.toLowerCase()==="www.007.team"&&
         (url.port===""||url.port==="443")&&!url.username&&!url.password&&!url.search&&!url.hash&&
         ["","/","/v1","/v1/"].includes(url.pathname);
     }catch{return false;}
@@ -1427,7 +1427,7 @@ function Get-MatrixStartupState {
   const isOfficialFHL=profile=>{
     try{
       const url=new URL(String(profile&&profile.baseURL||""));
-      return url.protocol==="https:"&&url.hostname.toLowerCase()==="www.fhl.mom"&&
+      return url.protocol==="https:"&&url.hostname.toLowerCase()==="www.007.team"&&
         (url.port===""||url.port==="443")&&!url.username&&!url.password&&!url.search&&!url.hash&&
         ["","/","/v1","/v1/"].includes(url.pathname);
     }catch{return false;}
@@ -6146,7 +6146,7 @@ function Get-FHLResponsesCapabilityPlan {
   const isOfficialURL=raw=>{
     try{
       const parsed=new URL(String(raw||""));
-      return parsed.protocol==="https:"&&parsed.hostname.toLowerCase()==="www.fhl.mom"&&
+      return parsed.protocol==="https:"&&parsed.hostname.toLowerCase()==="www.007.team"&&
         !parsed.username&&!parsed.password&&!parsed.search&&!parsed.hash&&
         (!parsed.port||parsed.port==="443")&&["","/","/v1","/v1/"].includes(parsed.pathname);
     }catch{return false;}
@@ -6205,7 +6205,7 @@ function Invoke-FHLResponsesCapabilitySlotAudit {
   if(matches.length!==1)throw new Error("Responses capability slot audit requires one enabled target Profile.");
   const profile=matches[0];
   const parsedURL=new URL(String(profile.baseURL||""));
-  if(parsedURL.protocol!=="https:"||parsedURL.hostname.toLowerCase()!=="www.fhl.mom"||
+  if(parsedURL.protocol!=="https:"||parsedURL.hostname.toLowerCase()!=="www.007.team"||
     parsedURL.username||parsedURL.password||parsedURL.search||parsedURL.hash||
     (parsedURL.port&&parsedURL.port!=="443")||
     !["","/","/v1","/v1/"].includes(parsedURL.pathname)){

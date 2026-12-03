@@ -31,13 +31,12 @@ import {
   X,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { shallow } from "zustand/shallow";
 import { ANNOTATION_COLORS, type AnnotationKind, type HistoryItem, type SourceImage } from "../../../types/domain";
 import { useStudioStore } from "../../../state/studioStore";
 import { historyPreviewSrc, useBlobURL } from "../../../lib/images";
-import { sourceToDataURL } from "../../../lib/virtualHostStore";
 import { copyImageB64ToClipboard, copyImageURLToClipboard } from "../../../components/canvas/canvasImage";
 import { pixelSizeLabel, qualityLabel, sizeLabel } from "../../../components/history/historyLabels";
 import { deriveAspectPreset, deriveResolutionPreset } from "../../../components/panel/sizeCapabilities";
@@ -154,6 +153,8 @@ export function AndroidCanvasWorkspace() {
   const { isAndroidPad, androidOrientation } = usePlatform();
   const [sourceOpen, setSourceOpen] = useState(true);
   const [imageActionsOpen, setImageActionsOpen] = useState(false);
+  const [selectedSource, setReference] = useState<SourceImage | null>(null);
+  const reference = mode === "edit" && selectedSource && sources.includes(selectedSource) ? selectedSource : null;
   const hasImage = !!currentImage;
   const isEditMode = mode === "edit";
   const hasSources = isEditMode && sources.length > 0;
@@ -221,32 +222,27 @@ export function AndroidCanvasWorkspace() {
     }
   };
 
-  const previewSourceOnCanvas = async (source: SourceImage) => {
-    try {
-      const dataURL = await sourceToDataURL(source).catch(() => "");
-      const imageB64 = dataURLBase64(dataURL) || source.imageB64 || undefined;
-      const preview: HistoryItem = {
-        id: `android-source-preview-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
-        previewUrl: source.previewUrl || undefined,
-        imageB64,
-        imageBlob: source.imageBlob ?? null,
-        previewBlob: source.imageBlob ?? null,
-        previewOnly: !imageB64 && !source.imageBlob,
-        prompt: `(参考图) ${source.name}`,
-        mode: "edit",
-        size: useStudioStore.getState().size,
-        quality: useStudioStore.getState().quality,
-        outputFormat: useStudioStore.getState().outputFormat,
-        createdAt: Date.now(),
-        savedPath: source.path,
-      };
-      setField("currentImage", preview);
-      setField("resultGridOpen", false);
-      pushToast("已在画布打开参考图大图", "success");
-    } catch (error: any) {
-      pushToast(`打开参考图失败:${error?.message ?? error}`, "error");
+  useEffect(() => {
+    if (!reference) {
+      setReference(null);
+      return;
     }
-  };
+    window.AndroidImageStudio?.setReferencePreviewOpen?.(true);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setReference(null);
+      } else if (event.key.toLowerCase() === "f" && !(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)) {
+        event.preventDefault();
+        (window as any).__androidCanvasResetView?.();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.AndroidImageStudio?.setReferencePreviewOpen?.(false);
+    };
+  }, [reference]);
 
   return (
     <div
@@ -260,27 +256,28 @@ export function AndroidCanvasWorkspace() {
       <AndroidCanvasHeader
         currentImage={currentImage}
         isRunning={isRunning}
-        progressLabel={statusLabel}
-        streamPreviewActive={streamPreviewActive}
-        zoomLabel={hasImage ? `${Math.round(viewZoom * 100)}%` : "Fit"}
+        progressLabel={reference ? "查看参考图" : statusLabel}
+        referenceName={reference?.name}
+        streamPreviewActive={!reference && streamPreviewActive}
+        zoomLabel={reference || hasImage ? `${Math.round(viewZoom * 100)}%` : "Fit"}
         batchCount={batchSlotCount}
         sourceCount={sources.length}
         hasSources={hasSources}
         sourceOpen={shouldShowSourceStrip}
         onToggleSources={() => runAction(() => setSourceOpen(true), 5)}
-        onOpenGrid={showBatchToggle ? () => runAction(() => (resultGridOpen ? closeResultGrid() : openResultGrid()), 8) : undefined}
+        onOpenGrid={!reference && showBatchToggle ? () => runAction(() => (resultGridOpen ? closeResultGrid() : openResultGrid()), 8) : undefined}
         gridOpen={resultGridOpen}
-        compareActive={!!compareB}
+        compareActive={!reference && !!compareB}
         onExitCompare={compareB ? () => runAction(() => setCompareB(null), 6) : undefined}
       />
 
       <div className="android-canvas-main">
         <div className="android-canvas-stage-panel">
-          <AndroidCanvasStage />
-          {hasImage && currentApiLabel ? (
+          <AndroidCanvasStage reference={reference} />
+          {!reference && hasImage && currentApiLabel ? (
             <span className="android-canvas-source-label" title={`API:${currentApiLabel}`}>{currentApiLabel}</span>
           ) : null}
-          {hasImage ? (
+          {!reference && hasImage ? (
             <div className="android-canvas-floating-meta">
               <span title={`选择尺寸:${currentImage.size}`}>{currentResolutionLabel}</span>
               <span title={`画幅比例:${currentImage.size}`}>{currentAspectLabel}</span>
@@ -296,7 +293,7 @@ export function AndroidCanvasWorkspace() {
         <AndroidSourceStrip
           sources={sources}
           onAdd={() => runAction(selectSourceImage, 8)}
-          onPreview={(source) => runAction(() => previewSourceOnCanvas(source), 6)}
+          onPreview={(source) => runAction(() => setReference(source), 6)}
           onRemove={(index) => runAction(() => removeSource(index), 5)}
           onMove={(from, to) => runAction(() => reorderSources(from, to), 5)}
           onClear={() => runAction(clearSources, 5)}
@@ -305,76 +302,82 @@ export function AndroidCanvasWorkspace() {
 
       <AndroidCanvasDock>
         <div className="android-canvas-dock-scroll">
-          <AndroidToolSegment
-            value={tool}
-            disabled={!hasImage}
-            onChange={(next) => runAction(() => setField("tool", next), 8)}
-          />
-          <div className="android-canvas-dock-group compact">
-            <DockIconButton
-              title="更多操作"
+          {reference ? (
+            <button type="button" className="android-canvas-status-chip" data-close-reference="" onClick={() => setReference(null)}>退出参考图</button>
+          ) : <>
+            <AndroidToolSegment
+              value={tool}
               disabled={!hasImage}
-              active={imageActionsOpen}
-              onClick={() => runAction(() => setImageActionsOpen(true), 8)}
-            >
-              <MoreHorizontal />
-            </DockIconButton>
-            <DockIconButton title="撤销" disabled={undoStack.length === 0} onClick={() => runAction(undo, 6)}>
-              <Undo2 />
-            </DockIconButton>
-            <DockIconButton title="重做" disabled={redoStack.length === 0} onClick={() => runAction(redo, 6)}>
-              <Redo2 />
-            </DockIconButton>
-          </div>
-
-          {tool === "mask" ? (
-            <AndroidMaskControls
-              brushMode={brushMode}
-              brushSize={brushSize}
-              onSetBrushMode={(next) => runAction(() => setField("brushMode", next), 5)}
-              onSetBrushSize={(next) => setField("brushSize", next)}
-              onResetMask={() => runAction(resetMask, 6)}
+              onChange={(next) => runAction(() => setField("tool", next), 8)}
             />
-          ) : null}
+            <div className="android-canvas-dock-group compact">
+              <DockIconButton
+                title="更多操作"
+                disabled={!hasImage}
+                active={imageActionsOpen}
+                onClick={() => runAction(() => setImageActionsOpen(true), 8)}
+              >
+                <MoreHorizontal />
+              </DockIconButton>
+              <DockIconButton title="撤销" disabled={undoStack.length === 0} onClick={() => runAction(undo, 6)}>
+                <Undo2 />
+              </DockIconButton>
+              <DockIconButton title="重做" disabled={redoStack.length === 0} onClick={() => runAction(redo, 6)}>
+                <Redo2 />
+              </DockIconButton>
+            </div>
 
-          {tool === "annotate" ? (
-            <AndroidAnnotationControls
-              annotationKind={annotationKind}
-              annotationColor={annotationColor}
-              onSetKind={(next) => runAction(() => setField("annotationKind", next), 5)}
-              onSetColor={(next) => runAction(() => setField("annotationColor", next), 3)}
-              onClear={() => runAction(clearAnnotations, 6)}
-            />
-          ) : null}
+            {tool === "mask" ? (
+              <AndroidMaskControls
+                brushMode={brushMode}
+                brushSize={brushSize}
+                onSetBrushMode={(next) => runAction(() => setField("brushMode", next), 5)}
+                onSetBrushSize={(next) => setField("brushSize", next)}
+                onResetMask={() => runAction(resetMask, 6)}
+              />
+            ) : null}
 
+            {tool === "annotate" ? (
+              <AndroidAnnotationControls
+                annotationKind={annotationKind}
+                annotationColor={annotationColor}
+                onSetKind={(next) => runAction(() => setField("annotationKind", next), 5)}
+                onSetColor={(next) => runAction(() => setField("annotationColor", next), 3)}
+                onClear={() => runAction(clearAnnotations, 6)}
+              />
+            ) : null}
+
+          </>}
           <div className="android-canvas-dock-group">
-            <DockIconButton title="缩小画布" disabled={!hasImage} onClick={() => zoomCanvas("out")}>
+            <DockIconButton title="缩小画布" disabled={!hasImage && !reference} onClick={() => zoomCanvas("out")}>
               <ZoomOut />
             </DockIconButton>
-            <DockIconButton title="放大画布" disabled={!hasImage} onClick={() => zoomCanvas("in")}>
+            <DockIconButton title="放大画布" disabled={!hasImage && !reference} onClick={() => zoomCanvas("in")}>
               <ZoomIn />
             </DockIconButton>
-            <DockIconButton title="重置视图" disabled={!hasImage} onClick={resetView}>
+            <DockIconButton title="重置视图" disabled={!hasImage && !reference} onClick={resetView}>
               <Expand />
             </DockIconButton>
-            <DockIconButton title="左转 90°" disabled={!currentImage?.savedPath} onClick={() => runAction(() => rotateCurrent(-90), 8)}>
-              <RotateCcw />
-            </DockIconButton>
-            <DockIconButton title="右转 90°" disabled={!currentImage?.savedPath} onClick={() => runAction(() => rotateCurrent(90), 8)}>
-              <RotateCw />
-            </DockIconButton>
-            <DockIconButton title="水平翻转" disabled={!currentImage?.savedPath} onClick={() => runAction(() => flipCurrent(true), 8)}>
-              <FlipHorizontal />
-            </DockIconButton>
-            <DockIconButton title="竖直翻转" disabled={!currentImage?.savedPath} onClick={() => runAction(() => flipCurrent(false), 8)}>
-              <FlipVertical />
-            </DockIconButton>
-            <DockIconButton title="裁出选中矩形" disabled={!cropAction} onClick={() => cropAction && runAction(cropAction, 8)}>
-              <Crop />
-            </DockIconButton>
+            {!reference && <>
+              <DockIconButton title="左转 90°" disabled={!currentImage?.savedPath} onClick={() => runAction(() => rotateCurrent(-90), 8)}>
+                <RotateCcw />
+              </DockIconButton>
+              <DockIconButton title="右转 90°" disabled={!currentImage?.savedPath} onClick={() => runAction(() => rotateCurrent(90), 8)}>
+                <RotateCw />
+              </DockIconButton>
+              <DockIconButton title="水平翻转" disabled={!currentImage?.savedPath} onClick={() => runAction(() => flipCurrent(true), 8)}>
+                <FlipHorizontal />
+              </DockIconButton>
+              <DockIconButton title="竖直翻转" disabled={!currentImage?.savedPath} onClick={() => runAction(() => flipCurrent(false), 8)}>
+                <FlipVertical />
+              </DockIconButton>
+              <DockIconButton title="裁出选中矩形" disabled={!cropAction} onClick={() => cropAction && runAction(cropAction, 8)}>
+                <Crop />
+              </DockIconButton>
+            </>}
           </div>
 
-          <div className="android-canvas-dock-group">
+          {!reference && <div className="android-canvas-dock-group">
             <DockIconButton title={fullscreen ? "退出全屏" : "全屏"} onClick={() => runAction(toggleFullscreen, 8)}>
               {fullscreen ? <Minimize /> : <Maximize />}
             </DockIconButton>
@@ -396,7 +399,7 @@ export function AndroidCanvasWorkspace() {
             <DockIconButton title="清空画板" disabled={!hasImage} danger onClick={() => runAction(() => setField("currentImage", null), 8)}>
               <Trash2 />
             </DockIconButton>
-          </div>
+          </div>}
         </div>
       </AndroidCanvasDock>
       {imageActionsOpen && currentImage ? (
@@ -513,6 +516,7 @@ function AndroidCurrentImageActionSheet({
 }
 
 function AndroidCanvasHeader({
+  referenceName,
   currentImage,
   isRunning,
   progressLabel,
@@ -528,6 +532,7 @@ function AndroidCanvasHeader({
   compareActive,
   onExitCompare,
 }: {
+  referenceName?: string;
   currentImage: HistoryItem | null;
   isRunning: boolean;
   progressLabel: string;
@@ -552,7 +557,7 @@ function AndroidCanvasHeader({
       <div className="android-canvas-header-copy">
         <div className="android-canvas-kicker">{progressLabel}</div>
         <div className="android-canvas-title">
-          {currentImage ? (prompt || "当前图片") : "画布工作区"}
+          {referenceName || (currentImage ? (prompt || "当前图片") : "画布工作区")}
         </div>
       </div>
       <div className="android-canvas-header-actions">
@@ -805,6 +810,7 @@ function AndroidSourceTile({
   onRemove: (index: number) => void;
   onMove: (from: number, to: number) => void;
 }) {
+  const lastTap = useRef(-Infinity);
   const objectURL = useBlobURL(source.imageBlob ?? null, source.imageB64 ?? null);
   const previewURL = source.previewUrl || objectURL;
   return (
@@ -812,8 +818,17 @@ function AndroidSourceTile({
       <button
         type="button"
         className="android-canvas-source-preview"
-        onClick={() => onPreview(source)}
-        title="打开参考图大图"
+        onClick={(event) => {
+          // Keyboard/assistive activation has no click count; touch clicks vary by WebView.
+          const now = performance.now();
+          if (event.detail === 0 || now - lastTap.current <= 350) {
+            lastTap.current = -Infinity;
+            onPreview(source);
+          } else {
+            lastTap.current = now;
+          }
+        }}
+        title="双击查看参考图大图"
       >
         {previewURL ? <img src={previewURL} alt={source.name} loading="lazy" decoding="async" /> : <span>{source.name.split(".").pop()?.toUpperCase() ?? "IMG"}</span>}
       </button>
@@ -935,12 +950,6 @@ function DockIconButton({
       {children}
     </button>
   );
-}
-
-function dataURLBase64(dataURL: string): string {
-  const comma = dataURL.indexOf(",");
-  if (comma < 0 || !dataURL.slice(0, comma).includes(";base64")) return "";
-  return dataURL.slice(comma + 1);
 }
 
 function formatBytes(bytes: number) {

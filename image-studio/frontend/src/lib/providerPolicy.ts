@@ -5,7 +5,7 @@ export type FHLTransportMode = "images" | "responses";
 
 export const ProviderPolicy = Object.freeze({
   fhl: Object.freeze({
-    baseURL: "https://www.fhl.mom",
+    baseURL: "https://www.007.team",
     textModelID: "gpt-5.5",
     imageModelID: "gpt-image-2",
   }),
@@ -55,7 +55,7 @@ export function normalizeProviderBaseURL(value: string): string {
     if (
       !rawHasEncodedOrRequestParts
       && url.protocol === "https:"
-      && url.hostname.toLowerCase() === "www.fhl.mom"
+      && url.hostname.toLowerCase() === "www.007.team"
       && (!url.port || url.port === "443")
       && !url.username
       && !url.password

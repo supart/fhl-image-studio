@@ -79,7 +79,7 @@ import type {
 } from "./hostTypes.ts";
 
 const remoteJobControllers = new Map<string, AbortController>();
-const FHL_BASE_URL = "https://www.fhl.mom";
+const FHL_BASE_URL = "https://www.007.team";
 const FHL_LOCAL_PROXY_PREFIX = "/__image-studio-fhl";
 const APIMART_API_MODE = "apimart";
 const ANDROID_APP_ASSETS_HOST = "appassets.androidplatform.net";

@@ -17,6 +17,7 @@
     "build:android": "node ./scripts/platform-vite.mjs build android",
     "build:android-pad": "node ./scripts/platform-vite.mjs build android-pad",
     "test": "node --test ./test/*.test.mjs",
+    "test:android-canvas": "node ./scripts/verify-android-canvas-gestures.mjs",
     "test:android-compat": "node ./scripts/android-compat-matrix.mjs",
     "test:android-compat:full": "node ./scripts/android-compat-matrix.mjs --full",
     "preview": "vite preview"

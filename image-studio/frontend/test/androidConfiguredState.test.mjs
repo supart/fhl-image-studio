@@ -110,7 +110,7 @@ test("Android header brand opens about sheet with fork and original GitHub links
   assert.match(header, /onOpenOriginalRepo=\{\(\) => openAndroidExternal\(ANDROID_ORIGINAL_REPO_URL\)\}/);
   assert.match(brandAboutSheet, /ANDROID_FHL_REPO_URL = "https:\/\/github\.com\/supart\/fhl-image-studio"/);
   assert.match(brandAboutSheet, /ANDROID_ORIGINAL_REPO_URL = "https:\/\/github\.com\/RoseKhlifa\/Image-Studio"/);
-  assert.match(brandAboutSheet, /const ANDROID_BRAND_VERSION = "V2\.0\.5";/);
+  assert.match(brandAboutSheet, /const ANDROID_BRAND_VERSION = "V2\.0\.6";/);
   assert.match(brandAboutSheet, /方汤圆版 GitHub/);
   assert.match(brandAboutSheet, /原作者 GitHub/);
   assert.match(brandAboutSheet, /基于 RoseKhlifa\/Image-Studio 的独立修改发行版/);

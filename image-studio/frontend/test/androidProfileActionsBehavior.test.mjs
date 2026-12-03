@@ -200,7 +200,7 @@ test("Android profile actions never leave a text-only FHL profile active", async
     const generation = makeProfile("generation");
     const text = makeProfile("text", {
       apiMode: "responses",
-      baseURL: "https://www.fhl.mom",
+      baseURL: "https://www.007.team",
       imageModelID: "",
       textModelID: "gpt-5.5",
     });
@@ -217,7 +217,7 @@ test("Android profile actions never leave a text-only FHL profile active", async
 
     await actions.updateProfile(generation.id, {
       apiMode: "responses",
-      baseURL: "https://www.fhl.mom",
+      baseURL: "https://www.007.team",
       imageModelID: "",
       textModelID: "gpt-5.5",
     });
@@ -252,7 +252,7 @@ test("Android selects another generation profile when the active profile becomes
 
     await actions.updateProfile(edited.id, {
       apiMode: "responses",
-      baseURL: "https://www.fhl.mom/v1",
+      baseURL: "https://www.007.team/v1",
       imageModelID: "",
       textModelID: "gpt-5.5",
     });
@@ -279,18 +279,18 @@ test("Android applies one exact image model to all FHL slots in one state update
       invalidateFHLPoolImageModelValidation,
     } = await server.ssrLoadModule("/src/state/studioStore.profiles.ts");
     const first = makeProfile("slot-1", {
-      baseURL: "https://www.fhl.mom",
+      baseURL: "https://www.007.team",
       fhlImagesPoolSlot: 1,
       fhlImagesPoolKeyHint: "sk-one...1111",
     });
     const second = makeProfile("slot-2", {
-      baseURL: "https://www.fhl.mom/v1",
+      baseURL: "https://www.007.team/v1",
       provider: "fhl-secondary",
       fhlImagesPoolSlot: 2,
       continuousPoolEnabled: false,
       fhlImagesPoolKeyHint: "sk-two...2222",
       imageModelValidatedAt: 6000,
-      imageModelCatalogBaseUrl: "https://www.fhl.mom/v1",
+      imageModelCatalogBaseUrl: "https://www.007.team/v1",
       imageModelCatalogProvider: "fhl-secondary",
     });
     const unrelated = makeProfile("custom", { baseURL: "https://other.invalid" });
@@ -307,7 +307,7 @@ test("Android applies one exact image model to all FHL slots in one state update
     assert.equal(applyFHLPoolImageModelSelection(adapter, {
       imageModelID: "gpt-image-2.5-flare",
       imageModelValidatedAt: 7000,
-      imageModelCatalogBaseUrl: "https://www.fhl.mom",
+      imageModelCatalogBaseUrl: "https://www.007.team",
       imageModelCatalogProvider: "fhl",
       validatedProfileId: first.id,
     }), 2);
@@ -331,7 +331,7 @@ test("Android applies one exact image model to all FHL slots in one state update
     assert.equal(applyFHLPoolImageModelSelection(adapter, {
       imageModelID: "gpt-image-2.5-flare",
       imageModelValidatedAt: 8000,
-      imageModelCatalogBaseUrl: "https://www.fhl.mom/v1",
+      imageModelCatalogBaseUrl: "https://www.007.team/v1",
       imageModelCatalogProvider: "fhl-secondary",
       validatedProfileId: second.id,
     }), 2);
@@ -368,14 +368,14 @@ test("Android atomically applies one validated catalog snapshot to enabled pool 
       normalizeImageModelCatalog,
     } = await server.ssrLoadModule("/src/lib/fhlImageModels.ts");
     const first = makeProfile("slot-1", {
-      baseURL: "https://www.fhl.mom",
+      baseURL: "https://www.007.team",
       provider: "fhl",
       fhlImagesPoolSlot: 1,
       continuousPoolEnabled: true,
       fhlImagesPoolKeyHint: "sk-one...1111",
     });
     const second = makeProfile("slot-2", {
-      baseURL: "https://www.fhl.mom/v1",
+      baseURL: "https://www.007.team/v1",
       provider: "fhl",
       fhlImagesPoolSlot: 2,
       continuousPoolEnabled: true,
@@ -383,21 +383,21 @@ test("Android atomically applies one validated catalog snapshot to enabled pool 
       fhlImagesPoolKeyHint: undefined,
     });
     const disabled = makeProfile("slot-3", {
-      baseURL: "https://www.fhl.mom",
+      baseURL: "https://www.007.team",
       provider: "fhl",
       fhlImagesPoolSlot: 3,
       continuousPoolEnabled: false,
       imageModelValidatedAt: 6000,
-      imageModelCatalogBaseUrl: "https://www.fhl.mom",
+      imageModelCatalogBaseUrl: "https://www.007.team",
       imageModelCatalogProvider: "fhl",
     });
     const empty = makeProfile("slot-4", {
-      baseURL: "https://www.fhl.mom",
+      baseURL: "https://www.007.team",
       provider: "fhl",
       fhlImagesPoolSlot: 4,
       continuousPoolEnabled: true,
       imageModelValidatedAt: 6500,
-      imageModelCatalogBaseUrl: "https://www.fhl.mom",
+      imageModelCatalogBaseUrl: "https://www.007.team",
       imageModelCatalogProvider: "fhl",
     });
     const unrelated = makeProfile("custom", { baseURL: "https://other.invalid" });
@@ -419,7 +419,7 @@ test("Android atomically applies one validated catalog snapshot to enabled pool 
 
     const catalog = normalizeImageModelCatalog(
       [{ id: "gpt-image-2.5-sunburst" }],
-      "https://www.fhl.mom/v1",
+      "https://www.007.team/v1",
       "fhl",
       7000,
     );
@@ -444,7 +444,7 @@ test("Android atomically applies one validated catalog snapshot to enabled pool 
     ]);
     for (const profile of state.profiles.slice(0, 2)) {
       assert.equal(profile.imageModelValidatedAt, 7000);
-      assert.equal(profile.imageModelCatalogBaseUrl, "https://www.fhl.mom");
+      assert.equal(profile.imageModelCatalogBaseUrl, "https://www.007.team");
       assert.equal(profile.imageModelCatalogProvider, "fhl");
       assert.equal(profile.imageModelCatalogValidationId, "batch-test-7000");
     }
@@ -478,19 +478,19 @@ test("Android unified pool validation rejects invalid targets before persistence
       normalizeImageModelCatalog,
     } = await server.ssrLoadModule("/src/lib/fhlImageModels.ts");
     const first = makeProfile("slot-1", {
-      baseURL: "https://www.fhl.mom",
+      baseURL: "https://www.007.team",
       provider: "fhl",
       fhlImagesPoolSlot: 1,
       continuousPoolEnabled: true,
     });
     const otherProvider = makeProfile("slot-2", {
-      baseURL: "https://www.fhl.mom",
+      baseURL: "https://www.007.team",
       provider: "fhl-secondary",
       fhlImagesPoolSlot: 2,
       continuousPoolEnabled: true,
     });
     const disabled = makeProfile("slot-3", {
-      baseURL: "https://www.fhl.mom",
+      baseURL: "https://www.007.team",
       provider: "fhl",
       fhlImagesPoolSlot: 3,
       continuousPoolEnabled: false,
@@ -513,7 +513,7 @@ test("Android unified pool validation rejects invalid targets before persistence
     };
     const catalog = normalizeImageModelCatalog(
       [{ id: "gpt-image-2.5-flare" }],
-      "https://www.fhl.mom",
+      "https://www.007.team",
       "fhl",
       7000,
     );
@@ -594,10 +594,10 @@ test("ordinary profile changes cannot carry forward or manufacture model validat
   try {
     const { createProfileActions } = await server.ssrLoadModule("/src/state/studioStore.profiles.ts");
     const validated = makeProfile("validated", {
-      baseURL: "https://www.fhl.mom",
+      baseURL: "https://www.007.team",
       imageModelID: "gpt-image-2.5-flare",
       imageModelValidatedAt: 7000,
-      imageModelCatalogBaseUrl: "https://www.fhl.mom",
+      imageModelCatalogBaseUrl: "https://www.007.team",
       imageModelCatalogProvider: "fhl",
       provider: "fhl",
       fhlImagesPoolSlot: 1,
@@ -618,7 +618,7 @@ test("ordinary profile changes cannot carry forward or manufacture model validat
     await actions.updateProfile(validated.id, {
       provider: "fhl-alternate",
       imageModelValidatedAt: 9000,
-      imageModelCatalogBaseUrl: "https://www.fhl.mom",
+      imageModelCatalogBaseUrl: "https://www.007.team",
       imageModelCatalogProvider: "fhl-alternate",
       imageModelAvailable: true,
       imageModelSupportsGenerations: true,
@@ -654,13 +654,13 @@ test("re-enabling a disabled FHL slot requires fresh model validation", async ()
   try {
     const { createProfileActions } = await server.ssrLoadModule("/src/state/studioStore.profiles.ts");
     const disabled = makeProfile("disabled", {
-      baseURL: "https://www.fhl.mom",
+      baseURL: "https://www.007.team",
       provider: "fhl",
       fhlImagesPoolSlot: 1,
       continuousPoolEnabled: false,
       imageModelID: "gpt-image-2.5-flare",
       imageModelValidatedAt: 7000,
-      imageModelCatalogBaseUrl: "https://www.fhl.mom",
+      imageModelCatalogBaseUrl: "https://www.007.team",
       imageModelCatalogProvider: "fhl",
       imageModelAvailable: true,
       imageModelSupportsGenerations: true,
@@ -681,7 +681,7 @@ test("re-enabling a disabled FHL slot requires fresh model validation", async ()
     await actions.updateProfile(disabled.id, {
       continuousPoolEnabled: true,
       imageModelValidatedAt: 8000,
-      imageModelCatalogBaseUrl: "https://www.fhl.mom",
+      imageModelCatalogBaseUrl: "https://www.007.team",
       imageModelCatalogProvider: "fhl",
     });
     const updated = state.profiles[0];

@@ -54,17 +54,9 @@ test("Android canvas dock exposes desktop-like current image actions", () => {
   assert.match(androidCanvasCss, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
 });
 
-test("Android source strip can preview a reference image on the canvas", () => {
-  assert.match(canvasWorkspace, /sourceToDataURL/);
-  assert.match(canvasWorkspace, /const previewSourceOnCanvas = async \(source: SourceImage\) =>/);
-  assert.match(canvasWorkspace, /prompt: `\(参考图\) \$\{source\.name\}`/);
-  assert.match(canvasWorkspace, /setField\("currentImage", preview\)/);
-  assert.match(canvasWorkspace, /setField\("resultGridOpen", false\)/);
-  assert.match(canvasWorkspace, /onPreview=\{\(source\) => runAction\(\(\) => previewSourceOnCanvas\(source\), 6\)\}/);
-  assert.match(canvasWorkspace, /onPreview: \(source: SourceImage\) => void;/);
-  assert.match(canvasWorkspace, /className="android-canvas-source-preview"/);
-  assert.match(canvasWorkspace, /title="打开参考图大图"/);
-  assert.match(canvasWorkspace, /function dataURLBase64\(dataURL: string\): string/);
+test("Android reference viewing leaves the task canvas and its grid under job control", () => {
+  assert.match(canvasWorkspace, /<AndroidCanvasStage reference=\{reference\}/);
+  assert.doesNotMatch(canvasWorkspace, /setField\("currentImage", preview\)|setField\("resultGridOpen", false\)/);
 });
 
 test("Android canvas keeps the image-to-image source strip resident without the old empty import card", () => {
@@ -87,7 +79,7 @@ test("Android canvas keeps the image-to-image source strip resident without the 
 test("Android canvas can exit image compare without returning to history", () => {
   assert.match(canvasWorkspace, /compareB/);
   assert.match(canvasWorkspace, /setCompareB/);
-  assert.match(canvasWorkspace, /compareActive=\{!!compareB\}/);
+  assert.match(canvasWorkspace, /compareActive=\{!reference && !!compareB\}/);
   assert.match(canvasWorkspace, /onExitCompare=\{compareB \? \(\) => runAction\(\(\) => setCompareB\(null\), 6\) : undefined\}/);
   assert.match(canvasWorkspace, /className="android-canvas-status-chip compare-exit"/);
   assert.match(canvasWorkspace, /title="退出对比"/);
@@ -110,17 +102,8 @@ test("Android single image-to-image runs show a pending placeholder over the ret
   assert.match(canvasStage, /className="batch-grid-overlay android-single-live-placeholder"/);
 });
 
-test("Android canvas zoom preserves the latest view when pinch drag ends", () => {
-  assert.match(canvasStage, /const pinchingRef = useRef\(false\);/);
-  assert.match(canvasStage, /const ignoreDragEndRef = useRef\(false\);/);
-  assert.match(canvasStage, /const viewRef = useRef<ViewState>\(view\);/);
-  assert.match(canvasStage, /pinchingRef\.current = true;[\s\S]*stageRef\.current\?\.stopDrag\(\);/);
-  assert.match(canvasStage, /function endStageDrag[\s\S]*if \(pinchingRef\.current \|\| ignoreDragEndRef\.current\)[\s\S]*e\.target\.stopDrag\(\);/);
-  assert.match(canvasStage, /const latestView = viewRef\.current;[\s\S]*setView\(\{ \.\.\.latestView, x:/);
-  assert.doesNotMatch(canvasStage, /onDragEnd=\{\(e\) => setView\(\{ \.\.\.view,/);
-  assert.match(canvasStage, /function zoomAround[\s\S]*const latestView = viewRef\.current;/);
-});
-
+// Gesture event ordering, rendered bounds and reset are covered by
+// scripts/verify-android-canvas-gestures.mjs with real Chromium touch input.
 test("Android canvas keeps failed continuous job slots visible after running state clears", () => {
   assert.match(canvasWorkspace, /jobGroupsByWorkspace: state\.jobGroupsByWorkspace/);
   assert.match(canvasWorkspace, /const workspaceJobGroups = jobGroupsByWorkspace\[activeWorkspaceId\] \?\? \[\];/);
@@ -210,8 +193,8 @@ test("Android canvas isolates progress ticks from heavy canvas renders", () => {
   assert.match(canvasStage, /useStudioStore\(\(state\) => \(\{/);
   assert.match(canvasStage, /setHostSize\(\(prev\) => \(prev\.w === w && prev\.h === h \? prev : \{ w, h \}\)\)/);
   assert.match(canvasStage, /Math\.abs\(useStudioStore\.getState\(\)\.viewZoom - view\.scale\) > 0\.001/);
-  assert.match(canvasStage, /const hasStrokeLayer = strokes\.length > 0 \|\| !!activeStroke;/);
-  assert.match(canvasStage, /const hasAnnotationLayer = annotations\.length > 0 \|\| !!drag \|\| !!activeFreehand;/);
+  assert.match(canvasStage, /const hasStrokeLayer = !reference && \(strokes\.length > 0 \|\| !!activeStroke\);/);
+  assert.match(canvasStage, /const hasAnnotationLayer = !reference && \(annotations\.length > 0 \|\| !!drag \|\| !!activeFreehand\);/);
   assert.match(canvasStage, /\{hasStrokeLayer \? \(/);
   assert.match(canvasStage, /\{hasAnnotationLayer \? \(/);
   assert.match(canvasStage, /perfectDrawEnabled=\{false\}/);
