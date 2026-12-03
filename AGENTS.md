@@ -20,7 +20,7 @@
 
 V2.0.6 must retain the complete Windows V2.0.5 behavior unless a later user requirement explicitly changes it:
 
-- API Key and Windows Credential Manager storage semantics remain unchanged; a fresh install has no API and no active Profile.
+- Release packages contain no API keys. A fresh install selects the empty FHL Images profile. Both image generation and prompt optimization remain unready until the user configures the corresponding credentials.
 - Default text model remains gpt-5.6-sol.
 - Text-model and Images API configuration, credentials, and model catalogs stay independent.
 - Keep existing FHL, APIMart, and RunningHub profiles and configuration flows unchanged.

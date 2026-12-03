@@ -81,11 +81,15 @@ Windows V2.0.6 的 FHL 请求与推广入口使用 `https://www.007.team`。已�
 - Go 1.26.3 或更新的 1.26 补丁版
 - Wails CLI v2.12+，用于桌面构建
 
-Windows 预览：
+在解压后的源码根目录打开 PowerShell，运行以下命令启动 Windows 浏览器预览：
 
 ```powershell
-.\start-ui.cmd
+cd .\image-studio\frontend
+npm ci
+npm run dev:windows
 ```
+
+在浏览器中打开终端显示的本地网址。首次启动会编译预览后台任务使用的开发 CLI。
 
 ### Windows 顶栏推广信息
 
@@ -165,6 +169,8 @@ CI 会在 GitHub Actions 中分别执行版本一致性、Go、前端和发布�
 
 - `FHL 文本 API`：使用 Responses，只服务 AI 优化和图片反推；新安装默认 `gpt-5.6-sol`，可切换 `gpt-5.5` 或自定义模型。
 - `FHL Images 连续池`：固定 10 个独立生图 Key 槽，只服务文生图、图生图和批量任务。
+
+全新安装时会选中空的 `FHL-1 Images` 配置。使用文本或生图前，请分别配置自己的 Key。
 
 普通 Profile、APIMart 或其他兼容上游按需要填写：
 
