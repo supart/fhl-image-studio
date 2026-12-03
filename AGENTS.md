@@ -10,8 +10,8 @@
 
 ## Scope and safety
 
-- Modify only this Windows V2.0.6 worktree. Keep the V2.0.5 development tree, V2.0.5 candidate, V2.0.4 release tree, V2.0.3 assets, and all other projects untouched.
-- Treat origin as read-only. Do not push, configure an upstream, create or move tags, or create a GitHub Release.
+- Develop in the Windows V2.0.6 development worktree; freeze and package in its isolated V2.0.6 release worktree. Keep the V2.0.5 development tree, V2.0.5 candidate, V2.0.4 release tree, V2.0.3 assets, and all other projects untouched.
+- For the approved Windows V2.0.6 release, publish only release/windows-v2.0.6, its annotated windows-v2.0.6-release tag and the corresponding stable Release. Preserve the existing Latest selection and every other platform release.
 - Do not read, copy, migrate, package, or log local API keys, tokens, Credential Manager contents, config/cli.env.local, config/webview/, WebView data, user images, PSDs, history, tasks, logs, or generated output.
 - Use offline mocks and local fixtures only. Do not call real or paid text, reverse-prompt, model-catalog, or image-generation APIs.
 - Do not modify Android, macOS, Photoshop plugin sources, the independent FHL-PS-Bridge-Contract, or Adobe side-loading directories.

@@ -103,7 +103,7 @@ test("portable and source packaging fail on version drift before output side eff
 
   for (const action of [
     "Ensure-Dir $ReleaseAssets",
-    "Build-CliRuntime $Root $GoCommand",
+    "& $wails build -platform windows/amd64",
     "Remove-Item -LiteralPath $PackageRoot",
     "Copy-Item -LiteralPath $BuiltExe",
     "Compress-Archive -LiteralPath $PackageRoot",

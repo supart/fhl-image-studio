@@ -32,22 +32,11 @@ test("deprecated Codex Skill assets stay out of source and release packages", as
   assert.match(releaseNotes, /Codex Skill 已弃用/);
 });
 
-test("manual CLI chain remains available after Skill removal", async () => {
-  const [agents, cli, packageScript] = await Promise.all([
-    readText("AGENTS.md"),
-    readText("image-cli.cmd"),
-    readText("scripts/package-windows-portable.ps1"),
-  ]);
-
-  assert.match(agents, /cli\.env\.local/);
-  assert.match(agents, /APIMart/);
-  assert.match(cli, /runtime\\cli\\gptcodex-image\.exe/);
-  assert.match(cli, /config\\cli\.env\.local/);
-  assert.match(cli, /PUBLIC_ROOT%\\\."\) do set "PUBLIC_ROOT=%%~fI\\"/);
-  assert.doesNotMatch(cli, /--base-url\s+https:\/\/www\.fhl\.mom/);
-  assert.doesNotMatch(cli, /--api-mode\s+images/);
-  assert.match(packageScript, /AGENTS\.md/);
-  assert.match(packageScript, /runtime\\cli\\gptcodex-image\.exe/);
+test("desktop packages omit the standalone CLI and its manual launcher", async () => {
+  const portable = await readText("scripts/package-windows-portable.ps1");
+  const source = await readText("scripts/prepare-release-source.ps1");
+  assert.doesNotMatch(portable, /gptcodex-image\.exe|image-cli\.cmd|Build-CliRuntime/i);
+  assert.doesNotMatch(source, /"image-cli\.cmd"/i);
 });
 
 test("profile sync still writes CLI env from active profile and API key saves", async () => {

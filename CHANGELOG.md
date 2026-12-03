@@ -1,10 +1,15 @@
+# CHANGELOG
+
+## Windows V2.0.6 · 2026-12-03
+
+Windows FHL 默认请求地址与推广入口迁移到 www.007.team，保留邀请码和已有配置；本版提供 Windows x64 便携包和脱敏源码包。安装与升级见 [中文更新说明](RELEASE_NOTES_DESKTOP_V2.0.6.md)。
+
 ## Windows V2.0.6 development baseline - 2026-12-03
 
 - Start from the clean local V2.0.5 Windows candidate at 381f9f3; remote main is its ancestor and no Windows V2.0.5 release tag exists.
 - Set the single product version source to 2.0.6 / V2.0.6 and synchronize active Wails, frontend, CLI, and E2E metadata.
 - Add development handoff and draft release notes. No V2.0.6 feature requirements were supplied, so product behavior and release packages remain unchanged.
 - Preserve the complete Windows V2.0.5 compatibility contract. Verification results are recorded in docs/changes/2026-12-03-windows-v2.0.6-development-baseline.md.
-# CHANGELOG
 
 ## Windows V2.0.6 FHL 地址更新 - 2026-12-03
 

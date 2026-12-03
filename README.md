@@ -1,4 +1,4 @@
-# FHL Image Studio 方汤圆修改版 V2.0.5
+# FHL Image Studio 方汤圆修改版 V2.0.6
 
 > 开源致谢：Image-Studio 原作者 RoseKhlifa
 >
@@ -6,7 +6,7 @@
 >
 > 方汤圆修改版项目地址：https://github.com/supart/fhl-image-studio
 
-FHL Image Studio 方汤圆修改版是基于 Image-Studio 的独立修改发行版，面向桌面端图片生成、图生图、编辑和提示词工作流。当前 Windows 版本为 `V2.0.5` 本地发布候选，采用 AGPLv3 发布，不内置任何 API Key、测试图片或个人本机配置。
+FHL Image Studio 方汤圆修改版是基于 Image-Studio 的独立修改发行版，面向桌面端图片生成、图生图、编辑和提示词工作流。当前 Windows 桌面版为 `V2.0.6`，采用 AGPLv3 发布，不内置任何 API Key、测试图片或个人本机配置。
 
 本项目与上游原项目无隶属、背书或维护关系。请在二次分发、公开部署或网络服务使用时遵守 AGPLv3 的源码提供义务。
 
@@ -16,7 +16,7 @@ FHL Image Studio 方汤圆修改版是基于 Image-Studio 的独立修改发行�
 - 提示词模块：复制、清空、模板/历史、基础 AI 优化、指令改写提示词。
 - 反推提示词：导入图片后上传给支持视觉输入的文本模型，返回中文文生图 prompt。
 - FHL 文本与生图凭据彻底分离：独立 Responses 文本 API（新安装默认 `gpt-5.6-sol`，兼容 `gpt-5.5` 和自定义模型）服务于 AI 优化和图片反推，Images Key 不参与文本请求。
-- FHL 生图模型目录只显示 provider 实际返回的 `gpt-image-2`、`gpt-image-2.5-flare` 和 `gpt-image-2.5-sunburst`；Flare/Sunburst 支持普通图像与真实 Alpha 透明 PNG。
+- FHL 生图模型目录显示服务商提供的精确 GPT Image 2.x 型号。可调用且满足路由条件的 2.5 及更高版本支持透明 PNG，输出时验证真实 Alpha。
 - FHL Images 连续池：固定 10 个独立 Key 槽，按每 API `1–5` 并发计算总容量，批量任务保留独立任务、API 来源、取消和结果。
 - 工作区：多标签工作区分别保存 prompt、参数、源图、当前结果和运行状态。
 - 历史记录：本地 IndexedDB 保存，支持搜索、筛选、复用参数、设置源图和导入导出。
@@ -59,8 +59,8 @@ Photoshop UXP 插件是与桌面版、安卓版并列的独立销售项目。它
 - [功能说明](./docs/features.md)
 - [数据位置与故障排除](./docs/troubleshooting.md)
 - [构建与发布](./docs/build.md)
-- [V2.0.5 发布说明](./RELEASE_NOTES_DESKTOP_V2.0.5.md)
-- [V2.0.5 验收报告](./V2.0.5_ACCEPTANCE_REPORT.md)
+- [Windows V2.0.6 中文更新说明](./RELEASE_NOTES_DESKTOP_V2.0.6.md)
+- [Windows V2.0.6 验收报告](./V2.0.6_ACCEPTANCE_REPORT.md)
 - [V2.0.5 阶段升级记录（V2.0.4 → V2.0.5）](./docs/changes/2026-11-07-v2.0.4-to-v2.0.5-upgrade-record.md)
 - [V2.0.5 GitHub 更新材料](./docs/V2.0.5_GITHUB_UPDATE_MATERIALS.md)
 - [项目结构](./docs/project-structure.md)
@@ -71,16 +71,14 @@ Photoshop UXP 插件是与桌面版、安卓版并列的独立销售项目。它
 
 单批实现和排错过程记录在 [`docs/changes/`](./docs/changes/)；`PROJECT_CONTEXT.md` 只用于当前开发断点和接手恢复，不作为长期产品说明。
 
-V2.0.5 已完成 GPT Image 2.5 模型目录、普通图像/透明 PNG 模式、真实 Alpha 校验和 CLI 同步的 Windows 桌面适配，并进入本地发布候选阶段；Android 对等升级在独立项目中推进。
-
-V2.0.5 的本地 Git、分层检查和批次记录遵循 [AGENTS.md](./AGENTS.md) 与 `scripts/dev-check.ps1`。V2.0.4 工作流和历史版本目录保持只读。
+Windows V2.0.6 的 FHL 请求与推广入口使用 `https://www.007.team`。已有官方地址的配置会在加载时迁移，邀请码仍为 `LPUH6EEHGK3R`。
 
 ## 运行源码版
 
 要求：
 
-- Node.js 18 或 20+
-- Go 1.25+
+- Node.js 24
+- Go 1.26.3 或更新的 1.26 补丁版
 - Wails CLI v2.12+，用于桌面构建
 
 Windows 预览：
@@ -106,7 +104,7 @@ scripts\start-desktop-e2e.cmd
 只启动浏览器镜像、不打开桌面窗口：
 
 ```cmd
-"image-studio\build\bin\FHL Studio 方汤圆版 V2.0.5.exe" --e2e-only --e2e-port 9230
+"image-studio\build\bin\FHL Studio 方汤圆版 V2.0.6.exe" --e2e-only --e2e-port 9230
 ```
 
 启动后打开：
@@ -123,7 +121,7 @@ Windows Portable 免安装包（唯一预编译 Windows 发行形态）：
 powershell -ExecutionPolicy Bypass -File .\scripts\package-windows-portable.ps1
 ```
 
-生成后的用户包使用带当前版本号的 `一键启动FHL Studio V2.0.5.cmd` 启动，不依赖 Node、Vite 或 5173 预览服务。生成内容默认保存在便携包内的 `output/`，导入图在 `input/`，中间文件在 `intermediate/`，日志在 `output/log/`。
+生成后的用户包使用带当前版本号的 `一键启动FHL Studio V2.0.6.cmd` 启动，不依赖 Node、Vite 或 5173 预览服务。生成内容默认保存在便携包内的 `output/`，导入图在 `input/`，中间文件在 `intermediate/`，日志在 `output/log/`。
 
 发布源码暂存：
 
@@ -133,17 +131,9 @@ powershell -ExecutionPolicy Bypass -File .\scripts\prepare-release-source.ps1
 
 这个脚本会复制一份干净源码树用于 GitHub 发布，保留当前架构目录和占位文件，但排除 `cli.env.local`、`config/webview/`、生成图片、日志、缓存和 EXE。
 
-### CLI
+### 开发与构建
 
-包根 `image-cli.cmd` 是手动 CLI 的固定入口，会调用 `runtime\cli\gptcodex-image.exe`。源码目录和 Portable 都默认读写各自包根的 `input/`、`output/`、`output/log/`、`intermediate/` 与 `config/cli.env.local`，不依赖注册表或系统安装目录。
-
-```powershell
-.\image-cli.cmd --status --json
-```
-
-`--status --json` 只读返回当前包版本、活动 API、模型、尺寸与目录状态；API Key 只显示是否已配置，不会打印明文。
-
-旧版 `fhl-image-studio-*` Codex Skill 已弃用，V2.0.5 源码包和 Portable 均不再提供或安装该 Skill。桌面端、Photoshop 插件和手动 CLI 不受影响。
+Windows 便携版通过桌面启动器运行。源码保留桌面后端的 Go 共享客户端和浏览器预览后台任务使用的开发工具。旧版 Codex Skill 已弃用。
 
 前端检查：
 
@@ -167,7 +157,7 @@ wails build
 powershell -ExecutionPolicy Bypass -File .\scripts\check-compliance-package.ps1 -Root .
 ```
 
-CI 会在 GitHub Actions 中分别执行版本一致性、Go、前端和发布安全检查。Windows Portable 的正式发布只接受清单指定的 `windows-v2.0.5-release` 标签，不会触发或覆盖 macOS 的 Release；本地发布候选分支不会自动发布。
+CI 会在 GitHub Actions 中分别执行版本一致性、Go、前端和发布安全检查。Windows Portable 的正式发布只接受清单指定的 `windows-v2.0.6-release` 标签，不会触发或覆盖 macOS 的 Release；本地发布候选分支不会自动发布。
 
 ## API 配置
 

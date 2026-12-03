@@ -3,8 +3,7 @@
   [string]$OutputRoot = "",
   [string]$GoExe = "",
   [string]$WailsExe = "",
-  [switch]$SkipBuild,
-  [switch]$SkipCliBuild
+  [switch]$SkipBuild
 )
 
 $ErrorActionPreference = "Stop"
@@ -84,31 +83,6 @@ function Assert-StrictChildPath {
   return $childFull
 }
 
-function Build-CliRuntime {
-  param(
-    [string]$Root,
-    [string]$GoCommand
-  )
-
-  $cliDir = Join-Path $Root "go-cli"
-  $outDir = Join-Path $Root "runtime\cli"
-  $outExe = Join-Path $outDir "gptcodex-image.exe"
-  Ensure-Dir $outDir
-  Push-Location $cliDir
-  try {
-    $ldflags = "-s -w -X github.com/yuanhua/image-gptcodex/cmd/gptcodex-image.packageVersion=$DisplayVersion -X github.com/yuanhua/image-gptcodex/pkg/client.Version=$Version"
-    & $GoCommand build -trimpath -ldflags $ldflags -o $outExe .\cmd\gptcodex-image
-    if ($LASTEXITCODE -ne 0) {
-      throw "CLI 构建命令失败，退出码: $LASTEXITCODE"
-    }
-  } finally {
-    Pop-Location
-  }
-  if (-not (Test-Path -LiteralPath $outExe)) {
-    throw "CLI EXE 构建失败: $outExe"
-  }
-}
-
 $Root = Resolve-SourceRoot $SourceRoot
 $ManifestPath = Join-Path $Root "product-version.json"
 if (-not (Test-Path -LiteralPath $ManifestPath -PathType Leaf)) {
@@ -144,13 +118,9 @@ $ZipPath = Assert-StrictChildPath $ReleaseAssets (Join-Path $ReleaseAssets "$Pac
 $BuildBin = Join-Path $ImageStudioRoot "build\bin"
 $BuiltExe = Assert-StrictChildPath $BuildBin (Join-Path $BuildBin $ExeName) "Wails 构建产物"
 $GoCommand = ""
-if (-not $SkipCliBuild -or -not $SkipBuild) {
+if (-not $SkipBuild) {
   $GoCommand = Resolve-ToolCommand "go" $GoExe
   Add-ToolDirectoryToPath $GoCommand
-}
-
-if (-not $SkipCliBuild) {
-  Build-CliRuntime $Root $GoCommand
 }
 
 $BuildStartedAt = $null
@@ -196,8 +166,6 @@ Copy-Item -LiteralPath $ManifestPath -Destination (Join-Path $PackageRoot "produ
 foreach ($dir in @("input", "output", "output\images", "output\thumbs", "output\previews", "output\log", "intermediate", "config")) {
   Ensure-Dir (Join-Path $PackageRoot $dir)
 }
-Ensure-Dir (Join-Path $PackageRoot "runtime")
-Ensure-Dir (Join-Path $PackageRoot "runtime\cli")
 New-Item -ItemType File -Path (Join-Path $PackageRoot ".fhl-studio-portable") -Force | Out-Null
 
 Write-FhlPhotoshopIntegrationMetadata `
@@ -212,17 +180,15 @@ Copy-IfExists (Join-Path $Root "COMPLIANCE.md") (Join-Path $PackageRoot "COMPLIA
 Copy-IfExists (Join-Path $Root "LICENSE") (Join-Path $PackageRoot "LICENSE")
 Copy-IfExists (Join-Path $Root $ReleaseNotesName) (Join-Path $PackageRoot $ReleaseNotesName)
 Copy-IfExists (Join-Path $Root "config\cli.env.example") (Join-Path $PackageRoot "config\cli.env.example")
-Copy-IfExists (Join-Path $Root "image-cli.cmd") (Join-Path $PackageRoot "image-cli.cmd")
 Copy-IfExists (Join-Path $Root "AGENTS.md") (Join-Path $PackageRoot "AGENTS.md")
 Copy-IfExists (Join-Path $Root "顶部推广信息.txt") (Join-Path $PackageRoot "顶部推广信息.txt")
-Copy-IfExists (Join-Path $Root "runtime\cli\gptcodex-image.exe") (Join-Path $PackageRoot "runtime\cli\gptcodex-image.exe")
 
 $Guide = @"
 # FHL Studio 方汤圆版 $DisplayVersion Windows 便携版
 
 ## 启动方式
 
-双击 `$LauncherName`。
+双击「$LauncherName」。
 
 这个启动器只负责创建包内目录、设置便携包根目录并启动 EXE，不需要 Node、npm、Vite 或 5173 端口。
 
@@ -243,11 +209,6 @@ $Guide = @"
 
 包根目录的 `顶部推广信息.txt` 控制 Windows 顶栏公告、复制群号和注册链接。删除对应行或清空文件后，重启软件即可隐藏相应内容；文件缺失时软件不会补回默认文字。
 
-## 命令行工具
-
-需要只读检查当前 API 配置时，可在包根运行 `image-cli.cmd --status --json`。API Key 只显示是否已配置，不会打印明文。
-
-旧版 `fhl-image-studio-*` Codex Skill 已弃用，本包不提供 Skill 或安装脚本。桌面端和 Photoshop 插件不依赖该 Skill。
 "@
 Set-Content -LiteralPath (Join-Path $PackageRoot "使用说明.md") -Value $Guide -Encoding UTF8
 

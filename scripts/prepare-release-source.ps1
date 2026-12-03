@@ -87,7 +87,6 @@ foreach ($file in @(
   "COMPLIANCE.md",
   "go.work",
   "go.work.sum",
-  "image-cli.cmd",
   "LICENSE",
   "NOTICE.md",
   "product-version.json",
